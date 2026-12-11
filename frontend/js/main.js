@@ -9,18 +9,29 @@ window.showToast = function(message, type = 'success') {
         container = document.createElement('div');
         container.id = 'toast-container';
         container.className = 'toast-container';
+        container.setAttribute('aria-live', 'polite');
         document.body.appendChild(container);
     }
 
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
+    toast.setAttribute('role', 'status');
     const icon = type === 'success' ? 'ph-bold ph-check-circle' : 'ph-bold ph-warning-circle';
-    toast.innerHTML = `<i class="${icon}"></i><span>${message}</span>`;
+    toast.innerHTML = `<i class="${icon}"></i><span style="flex:1;">${message}</span>`;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Dismiss notification');
+    closeBtn.innerHTML = '<i class="ph-bold ph-x"></i>';
+    closeBtn.style.cssText = 'background:none;border:none;cursor:pointer;color:inherit;opacity:0.6;padding:2px;line-height:1;';
+    closeBtn.onclick = () => toast.remove();
+    toast.appendChild(closeBtn);
+
     container.appendChild(toast);
 
     setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transform = 'translateY(10px)';
+        toast.style.transform = 'translateY(-8px)';
         toast.style.transition = 'all 0.25s ease';
         setTimeout(() => toast.remove(), 250);
     }, 3500);
@@ -161,6 +172,9 @@ window.createTemplateCard = function(template, delay = 0) {
 //  INIT
 // ═══════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
+    document.body.classList.add('page-ready');
+    initAccessibilityAndTransitions();
+    initHeroDecorations();
     window.checkAuth();
     initMobileMenu();
     initBackToTop();
@@ -168,6 +182,65 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initDarkMode();
 });
+
+function initAccessibilityAndTransitions() {
+    // Skip-to-content link for keyboard users
+    const mainTarget = document.querySelector('.page-body, .auth-wrapper, main');
+    if (mainTarget && !document.querySelector('.skip-link')) {
+        if (!mainTarget.id) mainTarget.id = 'main-content';
+        const skip = document.createElement('a');
+        skip.href = `#${mainTarget.id}`;
+        skip.className = 'skip-link';
+        skip.textContent = 'Skip to content';
+        document.body.insertBefore(skip, document.body.firstChild);
+    }
+
+    // Smooth page transition on internal navigation
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion) {
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('mailto:') || link.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            if (link.origin === window.location.origin) {
+                e.preventDefault();
+                document.body.classList.add('page-leaving');
+                setTimeout(() => { window.location.href = link.href; }, 140);
+            }
+        });
+    }
+}
+
+function initHeroDecorations() {
+    const hero = document.querySelector('.hero-section');
+    if (!hero || hero.querySelector('.hero-decor-layer')) return;
+
+    const layer = document.createElement('div');
+    layer.className = 'hero-decor-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.innerHTML = `
+      <svg class="hero-decor-shape shape-star" width="68" height="68" viewBox="0 0 68 68" fill="none">
+        <path d="M34 4L41.8 23.2L62 25.5L46.5 39.1L51.2 59L34 48.4L16.8 59L21.5 39.1L6 25.5L26.2 23.2L34 4Z" fill="#FFD35A" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <svg class="hero-decor-shape shape-palette" width="84" height="76" viewBox="0 0 84 76" fill="none">
+        <rect x="6" y="10" width="72" height="56" rx="16" fill="#FFB8D9" stroke="#201D38" stroke-width="3"/>
+        <circle cx="26" cy="30" r="7" fill="#6142DB" stroke="#201D38" stroke-width="2.5"/>
+        <circle cx="46" cy="28" r="7" fill="#75E2BF" stroke="#201D38" stroke-width="2.5"/>
+        <circle cx="58" cy="46" r="7" fill="#FFD35A" stroke="#201D38" stroke-width="2.5"/>
+        <circle cx="30" cy="48" r="6" fill="#83D5FF" stroke="#201D38" stroke-width="2.5"/>
+      </svg>
+      <svg class="hero-decor-shape shape-spark" width="62" height="62" viewBox="0 0 62 62" fill="none">
+        <path d="M31 3L36.5 25.5L59 31L36.5 36.5L31 59L25.5 36.5L3 31L25.5 25.5L31 3Z" fill="#75E2BF" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <svg class="hero-decor-shape shape-card" width="90" height="74" viewBox="0 0 90 74" fill="none">
+        <rect x="10" y="12" width="70" height="52" rx="12" fill="#83D5FF" stroke="#201D38" stroke-width="3"/>
+        <rect x="20" y="22" width="32" height="10" rx="5" fill="#FFFFFF" stroke="#201D38" stroke-width="2.5"/>
+        <rect x="20" y="38" width="48" height="14" rx="6" fill="#FF806E" stroke="#201D38" stroke-width="2.5"/>
+      </svg>
+    `;
+    hero.insertBefore(layer, hero.firstChild);
+}
 
 // ═══════════════════════════
 //  MOBILE HAMBURGER MENU
@@ -183,19 +256,23 @@ function initMobileMenu() {
     const hamburger = document.createElement('button');
     hamburger.id = 'hamburgerBtn';
     hamburger.setAttribute('aria-label', 'Toggle menu');
-    hamburger.innerHTML = '<i class="ph-bold ph-list" style="font-size:1.4rem;"></i>';
-    hamburger.style.cssText = 'display:none; background:none; border:none; cursor:pointer; color:var(--brand-gray-700); padding:6px; line-height:1; margin-left:auto;';
+    hamburger.setAttribute('aria-expanded', 'false');
+    hamburger.innerHTML = '<i class="ph-bold ph-list" style="font-size:1.35rem;"></i>';
+    hamburger.style.cssText = 'display:none; background:var(--bg-surface-alt); border:var(--stroke-sm); border-radius:10px; box-shadow:var(--shadow-offset-xs); cursor:pointer; color:var(--text-primary); padding:7px 9px; line-height:1; margin-left:auto;';
     navInner.appendChild(hamburger);
 
     // Mobile menu drawer
     const drawer = document.createElement('div');
     drawer.id = 'mobileDrawer';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-label', 'Mobile navigation');
     drawer.style.cssText = `
         display: none;
         position: fixed;
         inset: 0;
         z-index: 9998;
-        background: rgba(0,0,0,0.4);
+        background: rgba(32, 29, 56, 0.55);
         backdrop-filter: blur(4px);
     `;
 
@@ -203,37 +280,49 @@ function initMobileMenu() {
     panel.style.cssText = `
         position: absolute;
         top: 0; right: 0;
-        width: min(320px, 85vw);
+        width: min(320px, 86vw);
         height: 100%;
-        background: white;
-        box-shadow: -10px 0 40px rgba(0,0,0,0.1);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border-left: var(--stroke-lg);
+        box-shadow: -8px 0 0 var(--border-ink);
         padding: 24px;
         overflow-y: auto;
         transform: translateX(100%);
-        transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+        transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
     `;
 
+    const isLoggedIn = !!(localStorage.getItem('token') && localStorage.getItem('user'));
+    const authFooterHtml = isLoggedIn
+        ? `<a href="/admin.html" class="btn-nav-primary" style="justify-content:center; padding:12px;">My Dashboard</a>
+           <button type="button" onclick="window.logout()" class="btn-nav-ghost" style="justify-content:center; padding:12px; cursor:pointer;">Sign Out</button>`
+        : `<a href="/register.html" class="btn-nav-primary" style="justify-content:center; padding:12px;">Sign Up Free</a>
+           <a href="/login.html" class="btn-nav-ghost" style="justify-content:center; padding:12px;">Sign In</a>`;
+
     panel.innerHTML = `
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;">
-            <a href="/" style="display:flex; align-items:center; gap:8px; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:1.1rem; color:var(--brand-dark); text-decoration:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+            <a href="/" class="nav-logo" style="font-size:1.1rem;">
                 <div class="nav-logo-icon"><i class="ph-bold ph-squares-four"></i></div>
                 TemplateHub
             </a>
-            <button id="closeDrawer" style="background:none;border:none;cursor:pointer;font-size:1.4rem;color:var(--brand-gray-500);padding:4px;">
+            <button id="closeDrawer" aria-label="Close menu" style="background:var(--bg-surface-alt);border:var(--stroke-sm);border-radius:10px;cursor:pointer;font-size:1.25rem;color:var(--text-primary);padding:6px 8px;line-height:1;">
                 <i class="ph-bold ph-x"></i>
             </button>
         </div>
-        <nav style="display:flex; flex-direction:column; gap:4px; margin-bottom:24px;">
-            <a href="/" style="padding:12px 14px; border-radius:8px; font-weight:600; font-size:0.95rem; color:var(--brand-gray-700); display:flex; align-items:center; gap:10px;" onmouseover="this.style.background='var(--brand-gray-100)'" onmouseout="this.style.background='none'"><i class="ph ph-house" style="font-size:1.1rem;"></i> Home</a>
-            <a href="/explore.html" style="padding:12px 14px; border-radius:8px; font-weight:600; font-size:0.95rem; color:var(--brand-gray-700); display:flex; align-items:center; gap:10px;" onmouseover="this.style.background='var(--brand-gray-100)'" onmouseout="this.style.background='none'"><i class="ph ph-compass" style="font-size:1.1rem;"></i> Explore</a>
-            <a href="/upload.html" style="padding:12px 14px; border-radius:8px; font-weight:600; font-size:0.95rem; color:var(--brand-gray-700); display:flex; align-items:center; gap:10px;" onmouseover="this.style.background='var(--brand-gray-100)'" onmouseout="this.style.background='none'"><i class="ph ph-upload-simple" style="font-size:1.1rem;"></i> Upload</a>
-            <a href="/about.html" style="padding:12px 14px; border-radius:8px; font-weight:600; font-size:0.95rem; color:var(--brand-gray-700); display:flex; align-items:center; gap:10px;" onmouseover="this.style.background='var(--brand-gray-100)'" onmouseout="this.style.background='none'"><i class="ph ph-info" style="font-size:1.1rem;"></i> About</a>
-            <a href="/feedback.html" style="padding:12px 14px; border-radius:8px; font-weight:600; font-size:0.95rem; color:var(--brand-gray-700); display:flex; align-items:center; gap:10px;" onmouseover="this.style.background='var(--brand-gray-100)'" onmouseout="this.style.background='none'"><i class="ph ph-chat-centered-text" style="font-size:1.1rem;"></i> Feedback</a>
-            <a href="/admin.html" style="padding:12px 14px; border-radius:8px; font-weight:600; font-size:0.95rem; color:var(--brand-gray-700); display:flex; align-items:center; gap:10px;" onmouseover="this.style.background='var(--brand-gray-100)'" onmouseout="this.style.background='none'"><i class="ph ph-user-circle" style="font-size:1.1rem;"></i> Profile</a>
+        <nav style="display:flex; flex-direction:column; gap:6px; margin-bottom:22px;">
+            <a href="/" class="nav-link"><i class="ph ph-house"></i> Home</a>
+            <a href="/explore.html" class="nav-link"><i class="ph ph-compass"></i> Explore</a>
+            <a href="/upload.html" class="nav-link"><i class="ph ph-upload-simple"></i> Upload</a>
+            <a href="/about.html" class="nav-link"><i class="ph ph-info"></i> About</a>
+            <a href="/feedback.html" class="nav-link"><i class="ph ph-chat-centered-text"></i> Feedback</a>
+            <a href="/admin.html" class="nav-link"><i class="ph ph-user-circle"></i> Profile</a>
         </nav>
-        <div style="display:flex; flex-direction:column; gap:10px; padding-top:24px; border-top:1px solid var(--brand-gray-100);">
-            <a href="/register.html" style="text-align:center; padding:12px; background:var(--brand-dark); color:white; border-radius:8px; font-weight:700; font-size:0.9rem;">Sign Up Free</a>
-            <a href="/login.html" style="text-align:center; padding:12px; background:var(--brand-gray-100); color:var(--brand-gray-700); border-radius:8px; font-weight:700; font-size:0.9rem;">Sign In</a>
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border:var(--stroke-sm); border-radius:12px; background:var(--bg-canvas); margin-bottom:18px;">
+            <span style="font-weight:700; font-size:0.86rem;">Dark Mode</span>
+            <button type="button" id="mobileDarkToggle" class="btn-nav-ghost" style="padding:6px 12px; cursor:pointer;">Toggle</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; padding-top:18px; border-top:var(--stroke-sm);">
+            ${authFooterHtml}
         </div>
     `;
 
@@ -242,19 +331,31 @@ function initMobileMenu() {
 
     const openDrawer = () => {
         drawer.style.display = 'block';
+        hamburger.setAttribute('aria-expanded', 'true');
         requestAnimationFrame(() => { panel.style.transform = 'translateX(0)'; });
         document.body.style.overflow = 'hidden';
     };
 
     const closeDrawer = () => {
         panel.style.transform = 'translateX(100%)';
-        setTimeout(() => { drawer.style.display = 'none'; }, 300);
+        hamburger.setAttribute('aria-expanded', 'false');
+        setTimeout(() => { drawer.style.display = 'none'; }, 280);
         document.body.style.overflow = '';
     };
 
     hamburger.onclick = openDrawer;
     drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
     panel.querySelector('#closeDrawer').onclick = closeDrawer;
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && drawer.style.display === 'block') closeDrawer();
+    });
+    const mobileDark = panel.querySelector('#mobileDarkToggle');
+    if (mobileDark) {
+        mobileDark.onclick = () => {
+            const desktopBtn = document.getElementById('darkModeBtn');
+            if (desktopBtn) desktopBtn.click();
+        };
+    }
 
     // Show hamburger on mobile
     const styleTag = document.createElement('style');
@@ -281,23 +382,23 @@ function initBackToTop() {
         position: fixed;
         bottom: 28px;
         right: 28px;
-        width: 44px;
-        height: 44px;
-        background: var(--brand-dark);
-        color: white;
-        border: none;
-        border-radius: 50%;
+        width: 46px;
+        height: 46px;
+        background: var(--color-yellow);
+        color: var(--color-ink);
+        border: var(--stroke-md);
+        border-radius: 14px;
         display: none;
         align-items: center;
         justify-content: center;
-        font-size: 1rem;
+        font-size: 1.1rem;
         cursor: pointer;
         z-index: 9997;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        box-shadow: var(--shadow-offset-sm);
         transition: all 0.2s;
     `;
-    btn.onmouseover = () => { btn.style.background = 'var(--brand-purple)'; btn.style.transform = 'translateY(-3px)'; };
-    btn.onmouseout = () => { btn.style.background = 'var(--brand-dark)'; btn.style.transform = ''; };
+    btn.onmouseover = () => { btn.style.background = 'var(--color-violet)'; btn.style.color = 'var(--color-white)'; btn.style.transform = 'translate(-2px, -2px)'; };
+    btn.onmouseout = () => { btn.style.background = 'var(--color-yellow)'; btn.style.color = 'var(--color-ink)'; btn.style.transform = ''; };
     btn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
     document.body.appendChild(btn);
 
