@@ -48,42 +48,62 @@ window.checkAuth = () => {
     const navLinks = document.getElementById('navLinks');
     const loginBtn = document.getElementById('loginNavBtn');
     const signupBtn = document.getElementById('signupNavBtn');
+    const myProjectsLink = document.getElementById('myProjectsNavLink');
+    const profileDropdown = document.getElementById('profileDropdown');
+    const profileTrigger = document.getElementById('profileDropdownBtn');
+    const profileMenu = document.getElementById('profileDropdownMenu');
 
     // Remove previous dynamic logout
     const old = navLinks && navLinks.querySelector('.logout-btn');
     if (old) old.remove();
 
     if (user && token) {
-        // Update profile link
+        if (myProjectsLink) myProjectsLink.style.display = '';
+
+        // Update legacy profile link if present on other pages
         const profileLink = navLinks && navLinks.querySelector('#profileNavLink');
         if (profileLink) {
             profileLink.href = '/admin.html';
             profileLink.innerHTML = `<i class="ph ph-user-circle"></i> ${user.name ? user.name.split(' ')[0] : 'Profile'}`;
         }
 
-        // Replace sign in/up buttons with sign out
         if (loginBtn) loginBtn.style.display = 'none';
-        if (signupBtn) {
-            signupBtn.style.display = 'none';
-        }
+        if (signupBtn) signupBtn.style.display = 'none';
 
-        // Add logout button
-        if (navLinks) {
+        if (profileDropdown && profileTrigger) {
+            profileDropdown.style.display = 'relative';
+            profileDropdown.style.display = 'inline-block';
+            const firstName = user.name ? user.name.split(' ')[0] : 'Profile';
+            const initials = (user.name || 'U').substring(0, 2).toUpperCase();
+            profileTrigger.innerHTML = `<span class="creator-avatar" style="width:24px;height:24px;font-size:0.65rem;">${initials}</span><span>${firstName}</span><i class="ph-bold ph-caret-down"></i>`;
+            if (!profileTrigger.dataset.bound) {
+                profileTrigger.dataset.bound = 'true';
+                profileTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const open = profileMenu.classList.toggle('open');
+                    profileTrigger.setAttribute('aria-expanded', String(open));
+                });
+                document.addEventListener('click', () => {
+                    if (profileMenu && profileMenu.classList.contains('open')) {
+                        profileMenu.classList.remove('open');
+                        profileTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        } else if (navLinks) {
             const logoutBtn = document.createElement('button');
             logoutBtn.className = 'btn-nav-ghost logout-btn';
             logoutBtn.innerHTML = '<i class="ph ph-sign-out"></i> Sign Out';
             logoutBtn.style.cursor = 'pointer';
-            logoutBtn.style.color = 'var(--brand-pink)';
-            logoutBtn.style.borderColor = 'rgba(236,72,153,0.3)';
             logoutBtn.onclick = window.logout;
-            
-            // Insert after navLinks
             const nav = navLinks.closest('.nav-inner') || navLinks.parentElement;
             const actions = nav.querySelector('.nav-actions');
             if (actions) actions.insertBefore(logoutBtn, actions.firstChild);
         }
     } else {
-        // Profile link shows Login
+        if (myProjectsLink) myProjectsLink.style.display = 'none';
+        if (profileDropdown) profileDropdown.style.display = 'none';
+
         const profileLink = navLinks && navLinks.querySelector('#profileNavLink');
         if (profileLink) {
             profileLink.href = '/login.html';
@@ -133,7 +153,7 @@ window.createTemplateCard = function(template, delay = 0) {
         : `<span class="stat-item" style="font-size:0.72rem; color:var(--brand-mint); font-weight:700;">NEW</span>`;
 
     const previewHtml = template.previewImage
-        ? `<img src="${template.previewImage}" alt="${template.title}" loading="lazy">`
+        ? `<img src="${template.previewImage}" alt="${template.title}" loading="lazy" decoding="async">`
         : `<div class="card-preview-placeholder">
              <i class="ph-bold ${iconName}"></i>
              <span>${template.category || 'Template'}</span>

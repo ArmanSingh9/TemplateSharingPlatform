@@ -3,104 +3,184 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TemplateHub — Free & Premium Design Templates</title>
-    <meta name="description" content="Discover thousands of free, high-quality design templates for presentations, documents, code, and more. Built by creators, for creators.">
+    <title>TemplateHub — Your Imagination. Your Design.</title>
+    <meta name="description" content="Create stunning designs, edit photos and bring your ideas to life in one creative workspace.">
     <link rel="stylesheet" href="/css/style.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 <body>
 
 <!-- NAVBAR -->
-<nav class="main-nav">
+<nav class="main-nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <div class="nav-logo-icon"><i class="ph-bold ph-squares-four"></i></div>
-      TemplateHub
+    <a href="/" class="nav-logo" aria-label="TemplateHub Home">
+      <div class="nav-logo-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
+          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
+          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+        </svg>
+      </div>
+      <span>TemplateHub</span>
     </a>
+
     <div class="nav-search">
-      <i class="ph ph-magnifying-glass nav-search-icon"></i>
-      <input type="text" id="navSearchInput" placeholder="Search templates..." autocomplete="off">
+      <i class="ph ph-magnifying-glass nav-search-icon" aria-hidden="true"></i>
+      <input type="text" id="navSearchInput" placeholder="Search templates..." aria-label="Search templates" autocomplete="off">
     </div>
+
     <div class="nav-links" id="navLinks">
       <a href="/" class="nav-link active"><i class="ph ph-house"></i> Home</a>
+      <a href="/explore.html?sort=popular" class="nav-link"><i class="ph ph-squares-four"></i> Templates</a>
       <a href="/explore.html" class="nav-link"><i class="ph ph-compass"></i> Explore</a>
+      <a href="/admin.html" class="nav-link" id="myProjectsNavLink" style="display:none;"><i class="ph ph-folder-open"></i> My Projects</a>
       <a href="/upload.html" class="nav-link"><i class="ph ph-upload-simple"></i> Upload</a>
-      <a href="/about.html" class="nav-link"><i class="ph ph-info"></i> About</a>
-      <a href="/feedback.html" class="nav-link"><i class="ph ph-chat-centered-text"></i> Feedback</a>
-      <a href="/admin.html" class="nav-link" id="profileNavLink"><i class="ph ph-user-circle"></i> Profile</a>
     </div>
+
     <div class="nav-actions">
-      <a href="/login.html" class="btn-nav-ghost" id="loginNavBtn">Sign In</a>
-      <a href="/register.html" class="btn-nav-primary" id="signupNavBtn">Sign Up Free</a>
+      <a href="/login.html" class="btn-nav-ghost" id="loginNavBtn">Login</a>
+      <a href="/register.html" class="btn-nav-primary" id="signupNavBtn">Sign Up</a>
+
+      <div class="profile-dropdown" id="profileDropdown" style="display:none;">
+        <button type="button" class="btn-nav-ghost profile-trigger" id="profileDropdownBtn" aria-haspopup="true" aria-expanded="false">
+          <i class="ph ph-user-circle"></i> Profile
+        </button>
+        <div class="profile-menu" id="profileDropdownMenu" role="menu">
+          <a href="/admin.html" role="menuitem"><i class="ph-bold ph-folders"></i> My Projects &amp; Dashboard</a>
+          <a href="/upload.html" role="menuitem"><i class="ph-bold ph-upload-simple"></i> Upload Template</a>
+          <button type="button" onclick="window.logout()" role="menuitem" class="profile-logout-item">
+            <i class="ph-bold ph-sign-out"></i> Sign Out
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </nav>
 
-<!-- HERO -->
-<section class="hero-section page-body">
-  <div class="hero-badge"><i class="ph-bold ph-sparkle"></i> 1,000+ Templates & Growing</div>
-  <h1 class="hero-title">Find <span>Perfect</span> Templates<br>for Any Project</h1>
-  <p class="hero-subtitle">Kick-start your work with curated, free design templates for presentations, documents, code starters, and more.</p>
+<!-- HERO SECTION -->
+<section class="hero-section hero-studio page-body">
+  <div class="hero-studio-grid">
+    <!-- Left Column: Copy, Search, CTAs -->
+    <div class="hero-copy">
+      <div class="hero-badge"><i class="ph-bold ph-sparkle"></i> Creative Template &amp; Design Workspace</div>
+      <h1 class="hero-title">Your Imagination.<br><span>Your Design.</span></h1>
+      <p class="hero-subtitle">Create stunning designs, edit photos and bring your ideas to life in one creative workspace.</p>
 
-  <div class="hero-search">
-    <i class="ph ph-magnifying-glass hero-search-icon"></i>
-    <input type="text" id="heroSearchInput" placeholder="Search across thousands of templates...">
-    <button class="hero-search-btn" onclick="doSearch()">Search</button>
-  </div>
+      <div class="hero-search" role="search">
+        <i class="ph ph-magnifying-glass hero-search-icon" aria-hidden="true"></i>
+        <input type="text" id="heroSearchInput" placeholder="Search templates for presentations, posters, code..." aria-label="Search templates">
+        <button type="button" class="hero-search-btn" id="heroSearchBtn">Search</button>
+      </div>
 
-  <div class="hero-actions">
-    <a href="/explore.html" class="btn-primary btn-bouncy"><i class="ph-bold ph-compass"></i> Browse All Templates</a>
-    <a href="/upload.html" class="btn-outline btn-bouncy"><i class="ph-bold ph-upload-simple"></i> Share Yours</a>
+      <div class="hero-actions">
+        <a href="/explore.html" class="btn-primary btn-bouncy"><i class="ph-bold ph-compass"></i> Explore Templates</a>
+        <a href="/upload.html" class="btn-outline btn-bouncy"><i class="ph-bold ph-upload-simple"></i> Upload Template</a>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive 2D Animated Designer Stage -->
+    <div class="hero-stage" id="heroStage" aria-hidden="true">
+      <!-- Paper-cut background card -->
+      <div class="paper-cut-layer" data-parallax="12"></div>
+
+      <!-- Rotating decorative stars -->
+      <svg class="stage-star stage-star-1" data-parallax="24" width="46" height="46" viewBox="0 0 46 46" fill="none">
+        <path d="M23 2L28 16L43 18L31 28L35 43L23 35L11 43L15 28L3 18L18 16L23 2Z" fill="#FFD35A" stroke="#201D38" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+      <svg class="stage-star stage-star-2" data-parallax="-18" width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <path d="M17 2L20.5 13.5L32 17L20.5 20.5L17 32L13.5 20.5L2 17L13.5 13.5L17 2Z" fill="#75E2BF" stroke="#201D38" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+
+      <!-- Floating editable-looking design card -->
+      <div class="stage-float-card stage-card-left" data-parallax="-14">
+        <div class="handle tl"></div><div class="handle tr"></div>
+        <div class="handle bl"></div><div class="handle br"></div>
+        <div class="mini-tag">Poster.tpl</div>
+        <div class="mini-art"></div>
+      </div>
+
+      <!-- Moving colour palette strip -->
+      <div class="stage-palette-pill" data-parallax="20">
+        <span style="background:#6142DB"></span>
+        <span style="background:#FFD35A"></span>
+        <span style="background:#75E2BF"></span>
+        <span style="background:#FF806E"></span>
+        <span style="background:#83D5FF"></span>
+        <span style="background:#FFB8D9"></span>
+      </div>
+
+      <!-- Main 2D Designer Illustration SVG -->
+      <svg class="stage-designer-svg" data-parallax="8" viewBox="0 0 360 300" fill="none">
+        <!-- Artboard -->
+        <rect x="48" y="34" width="264" height="196" rx="22" fill="#FFFFFF" stroke="#201D38" stroke-width="3.5"/>
+        <rect x="48" y="34" width="264" height="36" rx="18" fill="#83D5FF" stroke="#201D38" stroke-width="3.5"/>
+        <circle cx="72" cy="52" r="5.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
+        <circle cx="90" cy="52" r="5.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
+        <circle cx="108" cy="52" r="5.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
+        <!-- Canvas artwork inside artboard -->
+        <rect x="72" y="88" width="112" height="118" rx="14" fill="#FFB8D9" stroke="#201D38" stroke-width="3"/>
+        <circle cx="128" cy="134" r="28" fill="#FFD35A" stroke="#201D38" stroke-width="3"/>
+        <path d="M92 188C104 166 152 166 164 188" fill="#75E2BF" stroke="#201D38" stroke-width="3" stroke-linecap="round"/>
+        <!-- UI blocks on right -->
+        <rect x="200" y="88" width="90" height="26" rx="8" fill="#6142DB" stroke="#201D38" stroke-width="3"/>
+        <rect x="200" y="126" width="90" height="14" rx="7" fill="#FFF9EF" stroke="#201D38" stroke-width="2.5"/>
+        <rect x="200" y="148" width="68" height="14" rx="7" fill="#FFF9EF" stroke="#201D38" stroke-width="2.5"/>
+        <rect x="200" y="174" width="90" height="32" rx="10" fill="#FF806E" stroke="#201D38" stroke-width="3"/>
+        <!-- Paper-cut folded corner -->
+        <path d="M276 230L312 194V212C312 221.9 303.9 230 294 230H276Z" fill="#FFD35A" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+
+      <!-- Animated Pencil SVG -->
+      <svg class="stage-pencil" data-parallax="-22" width="76" height="76" viewBox="0 0 76 76" fill="none">
+        <g transform="rotate(-24 38 38)">
+          <rect x="26" y="10" width="22" height="44" rx="5" fill="#FFD35A" stroke="#201D38" stroke-width="3"/>
+          <rect x="26" y="10" width="22" height="10" rx="4" fill="#FFB8D9" stroke="#201D38" stroke-width="3"/>
+          <path d="M26 54L37 68L48 54H26Z" fill="#FFF9EF" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M33 63L37 68L41 63H33Z" fill="#201D38"/>
+        </g>
+      </svg>
+
+      <!-- Animated Cursor SVG -->
+      <svg class="stage-cursor" data-parallax="26" width="44" height="44" viewBox="0 0 44 44" fill="none">
+        <path d="M8 6L34 18L22 22L18 35L8 6Z" fill="#6142DB" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+    </div>
   </div>
 </section>
 
-<!-- CATEGORY SCROLL BAR -->
+<!-- CATEGORY QUICK FILTER BAR -->
 <div class="category-bar">
   <div class="category-bar-inner">
-    <button class="cat-btn active" data-cat="All"><i class="ph-bold ph-squares-four"></i> All</button>
-    <button class="cat-btn" data-cat="Presentations"><i class="ph-bold ph-presentation-chart"></i> Presentations</button>
-    <button class="cat-btn" data-cat="Documents"><i class="ph-bold ph-file-text"></i> Documents</button>
-    <button class="cat-btn" data-cat="Spreadsheets"><i class="ph-bold ph-table"></i> Spreadsheets</button>
-    <button class="cat-btn" data-cat="Code"><i class="ph-bold ph-code"></i> Code</button>
-    <button class="cat-btn" data-cat="Design"><i class="ph-bold ph-palette"></i> Design</button>
-    <button class="cat-btn" data-cat="Marketing"><i class="ph-bold ph-megaphone"></i> Marketing</button>
-    <button class="cat-btn" data-cat="Education"><i class="ph-bold ph-graduation-cap"></i> Education</button>
+    <button type="button" class="cat-btn active" data-cat="All"><i class="ph-bold ph-squares-four"></i> All</button>
+    <button type="button" class="cat-btn" data-cat="Presentations"><i class="ph-bold ph-presentation-chart"></i> Presentations</button>
+    <button type="button" class="cat-btn" data-cat="Documents"><i class="ph-bold ph-file-text"></i> Documents</button>
+    <button type="button" class="cat-btn" data-cat="Spreadsheets"><i class="ph-bold ph-table"></i> Spreadsheets</button>
+    <button type="button" class="cat-btn" data-cat="Code"><i class="ph-bold ph-code"></i> Code</button>
+    <button type="button" class="cat-btn" data-cat="Design"><i class="ph-bold ph-palette"></i> Design</button>
+    <button type="button" class="cat-btn" data-cat="Marketing"><i class="ph-bold ph-megaphone"></i> Marketing</button>
+    <button type="button" class="cat-btn" data-cat="Education"><i class="ph-bold ph-graduation-cap"></i> Education</button>
   </div>
 </div>
 
-<!-- FEATURES -->
-<div class="section">
+<!-- 1. POPULAR TEMPLATE CATEGORIES -->
+<section class="section" id="popularCategoriesSection">
   <div class="section-header">
     <div>
-      <div class="section-title">Why TemplateHub?</div>
-      <div class="section-subtitle">Everything you need to create faster</div>
+      <h2 class="section-title">Popular Template Categories</h2>
+      <p class="section-subtitle">Browse real collections by format and craft</p>
     </div>
+    <a href="/explore.html" class="section-link">Explore All <i class="ph-bold ph-arrow-right"></i></a>
   </div>
-  <div class="features-grid">
-    <div class="feature-card">
-      <div class="feature-icon" style="background: var(--brand-purple);"><i class="ph-bold ph-lightning"></i></div>
-      <h3 style="font-size:1.1rem; font-weight:800; margin-bottom:8px;">Launch Faster</h3>
-      <p style="font-size:0.875rem; color: var(--brand-gray-500); font-weight:500; line-height:1.6;">Stop starting from scratch. Download a polished template and ship your project this weekend.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background: var(--brand-pink);"><i class="ph-bold ph-star"></i></div>
-      <h3 style="font-size:1.1rem; font-weight:800; margin-bottom:8px;">Community Rated</h3>
-      <p style="font-size:0.875rem; color: var(--brand-gray-500); font-weight:500; line-height:1.6;">Every template is community-rated. Filter by top rated to find the very best immediately.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background: var(--brand-mint);"><i class="ph-bold ph-users"></i></div>
-      <h3 style="font-size:1.1rem; font-weight:800; margin-bottom:8px;">Share & Earn Credit</h3>
-      <p style="font-size:0.875rem; color: var(--brand-gray-500); font-weight:500; line-height:1.6;">Upload your work and share it with the creator community. Build your reputation.</p>
-    </div>
-  </div>
-</div>
+  <div class="categories-showcase-grid" id="popularCategoriesGrid"></div>
+</section>
 
-<!-- TEMPLATES SECTION -->
-<div class="section" style="padding-top: 0;">
+<!-- 2. RECENTLY UPLOADED TEMPLATES -->
+<section class="section" id="recentSection">
   <div class="section-header">
     <div>
-      <div class="section-title" id="gridTitle">Recent Templates</div>
-      <div class="section-subtitle">Freshly uploaded by our community</div>
+      <h2 class="section-title" id="gridTitle">Recently Uploaded Templates</h2>
+      <p class="section-subtitle">Freshly shared by creators on TemplateHub</p>
     </div>
     <a href="/explore.html" class="section-link">View all <i class="ph-bold ph-arrow-right"></i></a>
   </div>
@@ -110,39 +190,162 @@
     <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
     <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
   </div>
-</div>
+</section>
 
+<!-- 3. TRENDING TEMPLATES BASED ON REAL ACTIVITY -->
+<section class="section" id="trendingSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Trending Now</h2>
+      <p class="section-subtitle">Most downloaded and highest-rated by real community activity</p>
+    </div>
+    <a href="/explore.html?sort=popular" class="section-link">See Trending <i class="ph-bold ph-fire"></i></a>
+  </div>
+  <div class="gallery-grid" id="trendingGrid"></div>
+</section>
+
+<!-- 4. RECOMMENDED TEMPLATES -->
+<section class="section" id="recommendedSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Recommended for You</h2>
+      <p class="section-subtitle">Top-rated community picks ready to customize</p>
+    </div>
+    <a href="/explore.html?sort=rating" class="section-link">Top Rated <i class="ph-bold ph-star"></i></a>
+  </div>
+  <div class="gallery-grid" id="recommendedGrid"></div>
+</section>
+
+<!-- 5. TEMPLATES FOR STUDENTS -->
+<section class="section" id="studentsSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Templates for Students</h2>
+      <p class="section-subtitle">Study decks, notes, reports, and academic layouts</p>
+    </div>
+    <a href="/explore.html?category=Education" class="section-link">Student Picks <i class="ph-bold ph-graduation-cap"></i></a>
+  </div>
+  <div class="gallery-grid" id="studentsGrid"></div>
+</section>
+
+<!-- 6. TEMPLATES FOR CREATORS -->
+<section class="section" id="creatorsSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Templates for Creators</h2>
+      <p class="section-subtitle">Design kits, portfolios, and creative starter packs</p>
+    </div>
+    <a href="/explore.html?category=Design" class="section-link">Creator Kits <i class="ph-bold ph-palette"></i></a>
+  </div>
+  <div class="gallery-grid" id="creatorsGrid"></div>
+</section>
+
+<!-- 7. TEMPLATES FOR BUSINESSES -->
+<section class="section" id="businessSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Templates for Businesses</h2>
+      <p class="section-subtitle">Pitch decks, marketing assets, and financial sheets</p>
+    </div>
+    <a href="/explore.html?category=Marketing" class="section-link">Business Tools <i class="ph-bold ph-briefcase"></i></a>
+  </div>
+  <div class="gallery-grid" id="businessGrid"></div>
+</section>
+
+<!-- 8. FESTIVAL AND CELEBRATION TEMPLATES -->
+<section class="section" id="festivalSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Festival &amp; Celebration Templates</h2>
+      <p class="section-subtitle">Seasonal cards, invitations, and event graphics</p>
+    </div>
+    <a href="/explore.html" class="section-link">Browse Events <i class="ph-bold ph-confetti"></i></a>
+  </div>
+  <div class="gallery-grid" id="festivalGrid"></div>
+</section>
+
+<!-- 9. RECENTLY VIEWED DESIGNS -->
+<section class="section" id="recentlyViewedSection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Recently Viewed Designs</h2>
+      <p class="section-subtitle">Pick up right where you left off</p>
+    </div>
+    <button type="button" class="section-link" id="clearHistoryBtn" style="cursor:pointer;">Clear History</button>
+  </div>
+  <div class="gallery-grid" id="recentlyViewedGrid"></div>
+</section>
+
+<!-- 10. COMMUNITY CREATIONS -->
+<section class="section" id="communitySection" style="display:none;">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Community Creations</h2>
+      <p class="section-subtitle">Original work published by independent creators</p>
+    </div>
+    <a href="/upload.html" class="section-link">Share Yours <i class="ph-bold ph-upload-simple"></i></a>
+  </div>
+  <div class="gallery-grid" id="communityGrid"></div>
+</section>
+
+<!-- 11. HOW IT WORKS -->
+<section class="section" id="howItWorksSection">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-subtitle">From idea to finished design in three simple steps</p>
+    </div>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background: var(--color-yellow);"><i class="ph-bold ph-magnifying-glass"></i></div>
+      <h3 style="font-family:var(--font-heading); font-size:1.12rem; font-weight:700; margin-bottom:8px;">1. Discover &amp; Filter</h3>
+      <p style="font-size:0.9rem; color:var(--text-secondary);">Search across categories, ratings, and real community activity to find the exact layout you need.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background: var(--color-mint);"><i class="ph-bold ph-cloud-arrow-down"></i></div>
+      <h3 style="font-family:var(--font-heading); font-size:1.12rem; font-weight:700; margin-bottom:8px;">2. Download &amp; Customize</h3>
+      <p style="font-size:0.9rem; color:var(--text-secondary);">Download templates free with one click and adapt them to your project, brand, or assignment.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background: var(--color-coral);"><i class="ph-bold ph-upload-simple"></i></div>
+      <h3 style="font-family:var(--font-heading); font-size:1.12rem; font-weight:700; margin-bottom:8px;">3. Share &amp; Get Rated</h3>
+      <p style="font-size:0.9rem; color:var(--text-secondary);">Publish your own templates with a preview thumbnail, track downloads, and earn community ratings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12. FREQUENTLY ASKED QUESTIONS -->
+<section class="section" id="faqSection">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <p class="section-subtitle">Everything you need to know about TemplateHub</p>
+    </div>
+  </div>
+  <div class="faq-list">
+    <details class="faq-item">
+      <summary>Are templates on TemplateHub free to download?</summary>
+      <p>Yes. Every template shared on TemplateHub is free to browse and download from the template detail page.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Do I need an account to upload or rate templates?</summary>
+      <p>You can browse and download templates without signing in. Creating a free account lets you upload templates, manage your uploads in the dashboard, and rate community designs.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What file formats can I upload?</summary>
+      <p>You can upload presentations, documents, spreadsheets, design files, code archives (ZIP, PDF, DOCX, PPTX, XLSX, and more up to 50 MB) along with an optional preview image.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How are trending and recommended templates chosen?</summary>
+      <p>Trending and recommended sections are computed directly from real database download counts and community star ratings—never fabricated numbers.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 13. PROFESSIONAL FOOTER (loaded via footer-loader.js) -->
 <script src="/js/main.js"></script>
 <script type="module" src="/js/home.js"></script>
 <script src="/js/footer-loader.js"></script>
-<script>
-  // Category filter on home
-  document.querySelectorAll('.cat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const cat = btn.getAttribute('data-cat');
-      document.getElementById('gridTitle').innerText = cat === 'All' ? 'Recent Templates' : cat + ' Templates';
-      if (window.loadHomeTemplates) window.loadHomeTemplates(cat === 'All' ? null : cat);
-    });
-  });
-
-  function doSearch() {
-    const q = document.getElementById('heroSearchInput').value.trim();
-    if (q) window.location.href = `/explore.html?search=${encodeURIComponent(q)}`;
-  }
-
-  document.getElementById('heroSearchInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') doSearch();
-  });
-
-  document.getElementById('navSearchInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      const q = e.target.value.trim();
-      if (q) window.location.href = `/explore.html?search=${encodeURIComponent(q)}`;
-    }
-  });
-</script>
 </body>
 </html>
-

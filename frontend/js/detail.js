@@ -20,6 +20,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.title = `${template.title} | TemplateHub`;
         if (breadcrumb) breadcrumb.textContent = template.title;
 
+        // Record in localStorage for Recently Viewed Designs on homepage
+        try {
+            const key = 'recentlyViewedTemplates';
+            const existing = JSON.parse(localStorage.getItem(key) || '[]');
+            const summary = {
+                _id: template._id,
+                title: template.title,
+                category: template.category,
+                previewImage: template.previewImage,
+                downloads: template.downloads || 0,
+                averageRating: template.averageRating || 0,
+                uploadedBy: template.uploadedBy ? { name: template.uploadedBy.name } : undefined
+            };
+            const updated = [summary, ...existing.filter(item => item._id !== template._id)].slice(0, 8);
+            localStorage.setItem(key, JSON.stringify(updated));
+        } catch (e) { /* ignore storage errors */ }
+
         const catBgMap = {
             'presentations': 'bg-pres', 'documents': 'bg-docs',
             'spreadsheets': 'bg-spread', 'code': 'bg-code',
