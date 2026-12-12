@@ -1,10 +1,51 @@
 import { IMAGE_CUSTOM_PROPS } from './uploads.js';
+import { saveDraftSafe, getDraftById, getCurrentOwnerKey } from './idbStorage.js';
 
 const STORAGE_KEY = 'templatehub_editor_project';
 const PROJECT_PREFIX = 'templatehub_project_';
 
 export function generateProjectId() {
     return `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export async function saveProjectToDevice(canvasManager, title, projectId, pageManager, opts = {}) {
+    const id = projectId || generateProjectId();
+    const multi = pageManager ? pageManager.getSerializableState() : null;
+    const activeThumb = multi?.pages?.[multi.activePageIndex]?.thumb || '';
+
+    const payload = {
+        id,
+        ownerKey: getCurrentOwnerKey(),
+        title: (title || 'Untitled Design').trim() || 'Untitled Design',
+        width: canvasManager.logicalWidth,
+        height: canvasManager.logicalHeight,
+        thumb: activeThumb,
+        updatedAt: new Date().toISOString(),
+        canvasJSON: canvasManager.canvas.toJSON(IMAGE_CUSTOM_PROPS),
+        ...(multi ? { pages: multi.pages, activePageIndex: multi.activePageIndex } : {}),
+    };
+
+    const savedRecord = await saveDraftSafe(payload, opts);
+    try {
+        const serialized = JSON.stringify(savedRecord);
+        localStorage.setItem(`${PROJECT_PREFIX}${id}`, serialized);
+        localStorage.setItem(STORAGE_KEY, serialized);
+    } catch {
+        // localStorage quota exceeded is fine; IndexedDB succeeded
+    }
+    return savedRecord;
+}
+
+export async function loadProjectFromDevice(projectId = null) {
+    if (projectId) {
+        try {
+            const idbRec = await getDraftById(projectId);
+            if (idbRec) return idbRec;
+        } catch {
+            // fallback to localStorage
+        }
+    }
+    return loadProject(projectId);
 }
 
 export function saveProject(canvasManager, title, projectId = null, pageManager = null) {

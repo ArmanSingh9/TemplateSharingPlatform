@@ -4,7 +4,7 @@ import { LayersPanel, applyObjectLockState } from './layers.js';
 import { GuidesManager } from './guides.js';
 import { PageManager, normalizePagesFromSaved } from './pages.js';
 import { ToolbarController } from './toolbar.js';
-import { loadProject, saveProject, generateProjectId } from './storage.js';
+import { saveProjectToDevice, loadProjectFromDevice, generateProjectId } from './storage.js';
 import { bindEditorShortcuts } from './shortcuts.js';
 import { getStarterTemplateById } from './starterTemplates.js';
 import { ensureFontsReadyForCanvas } from './fonts.js';
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const templateId = urlParams.get('template');
     let projectId = urlParams.get('project');
 
-    if (templateId && !projectId) {
+    if (!projectId) {
         projectId = generateProjectId();
         const url = new URL(window.location.href);
         url.searchParams.set('project', projectId);
@@ -32,16 +32,80 @@ document.addEventListener('DOMContentLoaded', async () => {
     const undoBtn = document.getElementById('undoBtn');
     const redoBtn = document.getElementById('redoBtn');
     const zoomPctLabel = document.getElementById('zoomPctLabel');
+    const saveStatusText = document.getElementById('saveStatusText');
+    const conflictModal = document.getElementById('conflictModal');
 
     let history;
     let layers;
     let guides;
     let pageManager;
     let toolbar;
+    let currentRevision = null;
+    let autosaveTimer = null;
+
+    const setSaveStatus = (text, isError = false) => {
+        if (!saveStatusText) return;
+        saveStatusText.textContent = text;
+        saveStatusText.style.color = isError ? 'var(--color-coral)' : 'var(--text-muted)';
+    };
+
+    const performSave = async ({ forceOverwrite = false } = {}) => {
+        setSaveStatus('Saving...');
+        try {
+            const rec = await saveProjectToDevice(cm, titleInput?.value, projectId, pageManager, {
+                expectedRevision: currentRevision,
+                forceOverwrite,
+            });
+            currentRevision = rec.revision;
+            pageManager?.renderStrip();
+            setSaveStatus('Saved on this device');
+            return true;
+        } catch (err) {
+            if (err && err.conflict) {
+                setSaveStatus('Sync conflict detected', true);
+                conflictModal?.classList.add('open');
+                return false;
+            }
+            setSaveStatus('Save failed — previous save kept', true);
+            window.showToast?.('Save failed. Your previous saved version is still safe.', 'error');
+            return false;
+        }
+    };
+
+    const scheduleAutosave = () => {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => {
+            performSave();
+        }, 1200);
+    };
+
+    document.getElementById('conflictSaveCopyBtn')?.addEventListener('click', async () => {
+        projectId = generateProjectId();
+        currentRevision = null;
+        const url = new URL(window.location.href);
+        url.searchParams.set('project', projectId);
+        window.history.replaceState({}, '', url);
+        if (toolbar) toolbar.projectId = projectId;
+        if (titleInput) titleInput.value = `${titleInput.value} (Copy)`;
+        conflictModal?.classList.remove('open');
+        await performSave({ forceOverwrite: true });
+        window.showToast?.('Saved as a separate copy!', 'success');
+    });
+
+    document.getElementById('conflictReloadBtn')?.addEventListener('click', () => {
+        window.location.reload();
+    });
+
+    document.getElementById('conflictOverwriteBtn')?.addEventListener('click', async () => {
+        conflictModal?.classList.remove('open');
+        await performSave({ forceOverwrite: true });
+        window.showToast?.('Overwrote with your current version', 'success');
+    });
 
     const cm = new CanvasManager('editorCanvas', stageEl, () => {
         history?.pushState();
         layers?.render();
+        scheduleAutosave();
     });
 
     history = new HistoryManager(cm.canvas, ({ canUndo, canRedo }) => {
@@ -51,6 +115,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     layers = new LayersPanel(document.getElementById('layersList'), cm.canvas, () => {
         history.pushState();
+        scheduleAutosave();
     });
 
     guides = new GuidesManager(cm, {
@@ -69,7 +134,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const z = cm.fitToScreen();
             if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(z * 100)}%`;
         },
-        onHistoryPush: () => history.pushState(),
+        onHistoryPush: () => {
+            history.pushState();
+            scheduleAutosave();
+        },
     });
     history.setPageManager(pageManager);
 
@@ -85,6 +153,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         pageManager,
         titleInput,
         projectId,
+        onSaveRequested: () => performSave(),
     });
 
     bindEditorShortcuts({
@@ -98,14 +167,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     cm.canvas.on('object:modified', () => {
         history.pushState();
         layers.render();
+        scheduleAutosave();
     });
     cm.canvas.on('selection:created', () => layers.render());
     cm.canvas.on('selection:updated', () => layers.render());
     cm.canvas.on('selection:cleared', () => layers.render());
+    titleInput?.addEventListener('change', scheduleAutosave);
 
-    const saved = projectId ? loadProject(projectId) : (!templateId ? loadProject() : null);
+    const saved = await loadProjectFromDevice(projectId);
 
     if (saved && (saved.canvasJSON || Array.isArray(saved.pages))) {
+        currentRevision = saved.revision ?? null;
         if (titleInput && saved.title) titleInput.value = saved.title;
         const { pages, activePageIndex } = normalizePagesFromSaved(saved);
         pageManager.initFromPages(pages, activePageIndex);
@@ -132,6 +204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const z = cm.fitToScreen();
             if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(z * 100)}%`;
             guides.updateAll();
+            setSaveStatus('Saved on this device');
         });
     } else if (templateId) {
         const tpl = getStarterTemplateById(templateId);
@@ -149,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 cm.canvas.requestRenderAll();
                 pageManager.syncCurrentPageSnapshot(true);
                 pageManager.renderStrip();
-                saveProject(cm, tpl.title, projectId, pageManager);
+                await performSave({ forceOverwrite: true });
                 history.pushState();
                 layers.render();
                 toolbar.updateDimsLabel();
@@ -163,6 +236,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         history.pushState();
         layers.render();
         toolbar.updateDimsLabel();
+        setSaveStatus('Unsaved draft');
     }
 
     const initialZoom = cm.fitToScreen();

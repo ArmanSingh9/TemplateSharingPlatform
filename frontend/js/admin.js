@@ -1,6 +1,138 @@
 import api from './api.js';
+import {
+    getCurrentOwnerKey, listDrafts, getDraftById, saveDraftSafe,
+    trashDraft, deleteDraftPermanently,
+} from './editor/idbStorage.js';
+import { generateProjectId } from './editor/storage.js';
+
+function formatRelativeTime(iso) {
+    if (!iso) return 'Just now';
+    const diffSec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+async function initLocalDraftsPanel() {
+    const container = document.getElementById('localDraftsContainer');
+    const ownerBadge = document.getElementById('draftOwnerBadge');
+    const activeTab = document.getElementById('draftsActiveTab');
+    const trashTab = document.getElementById('draftsTrashTab');
+    if (!container) return;
+
+    const ownerKey = getCurrentOwnerKey();
+    if (ownerBadge) {
+        ownerBadge.textContent = ownerKey === 'guest' ? 'Guest Workspace' : 'Account Drafts';
+    }
+
+    let showingTrash = false;
+
+    const renderDrafts = async () => {
+        try {
+            const drafts = await listDrafts({ includeTrashed: showingTrash, ownerKey });
+            if (drafts.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:36px 16px;">
+                        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">
+                            ${showingTrash ? 'Trash is empty.' : 'No saved design drafts on this device yet.'}
+                        </p>
+                        ${!showingTrash ? `<a href="/editor.html" class="btn-outline btn-bouncy"><i class="ph-bold ph-paint-brush"></i> Create Your First Design</a>` : ''}
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = drafts.map((d) => {
+                const thumb = d.thumb
+                    ? `<img src="${d.thumb}" alt="${d.title}">`
+                    : `<i class="ph-bold ph-paint-brush" style="color:var(--color-violet);"></i>`;
+                const pagesCount = Array.isArray(d.pages) ? d.pages.length : 1;
+                return `
+                    <div class="my-template-row" data-draft-id="${d.id}">
+                        <div class="tmpl-thumb">${thumb}</div>
+                        <div class="tmpl-info">
+                            <div class="tmpl-title">${d.title || 'Untitled Design'}</div>
+                            <div class="tmpl-meta">${pagesCount} page${pagesCount !== 1 ? 's' : ''} &bull; ${d.width}&times;${d.height} px &bull; Edited ${formatRelativeTime(d.updatedAt)}</div>
+                        </div>
+                        ${!showingTrash ? `
+                            <a href="/editor.html?project=${encodeURIComponent(d.id)}" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;">Open</a>
+                            <button type="button" class="delete-btn" style="color:var(--text-primary);" data-d-act="rename" data-id="${d.id}" title="Rename"><i class="ph-bold ph-pencil-simple"></i></button>
+                            <button type="button" class="delete-btn" style="color:var(--color-violet);" data-d-act="dup" data-id="${d.id}" title="Duplicate"><i class="ph-bold ph-copy"></i></button>
+                            <button type="button" class="delete-btn" data-d-act="trash" data-id="${d.id}" title="Move to Trash"><i class="ph-bold ph-trash"></i></button>
+                        ` : `
+                            <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;" data-d-act="restore" data-id="${d.id}">Restore</button>
+                            <button type="button" class="delete-btn" data-d-act="purge" data-id="${d.id}" title="Delete Forever"><i class="ph-bold ph-x"></i></button>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-d-act]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const act = btn.getAttribute('data-d-act');
+                    const id = btn.getAttribute('data-id');
+                    if (act === 'rename') {
+                        const existing = await getDraftById(id);
+                        const nextName = prompt('Rename design:', existing?.title || 'Untitled Design');
+                        if (nextName && nextName.trim()) {
+                            await saveDraftSafe({ ...existing, title: nextName.trim() }, { forceOverwrite: true });
+                            window.showToast?.('Design renamed', 'success');
+                            renderDrafts();
+                        }
+                    } else if (act === 'dup') {
+                        const existing = await getDraftById(id);
+                        if (existing) {
+                            await saveDraftSafe({
+                                ...JSON.parse(JSON.stringify(existing)),
+                                id: generateProjectId(),
+                                title: `${existing.title} (Copy)`,
+                                revision: 0,
+                            }, { forceOverwrite: true });
+                            window.showToast?.('Design duplicated', 'success');
+                            renderDrafts();
+                        }
+                    } else if (act === 'trash') {
+                        await trashDraft(id, false);
+                        window.showToast?.('Moved to Trash', 'success');
+                        renderDrafts();
+                    } else if (act === 'restore') {
+                        await trashDraft(id, true);
+                        window.showToast?.('Restored from Trash', 'success');
+                        renderDrafts();
+                    } else if (act === 'purge') {
+                        if (confirm('Delete this draft permanently?')) {
+                            await deleteDraftPermanently(id);
+                            window.showToast?.('Deleted permanently', 'success');
+                            renderDrafts();
+                        }
+                    }
+                });
+            });
+        } catch (err) {
+            container.innerHTML = `<p style="color:var(--text-muted); padding:16px;">Local drafts unavailable: ${err.message}</p>`;
+        }
+    };
+
+    activeTab?.addEventListener('click', () => {
+        showingTrash = false;
+        activeTab.classList.add('active');
+        trashTab?.classList.remove('active');
+        renderDrafts();
+    });
+    trashTab?.addEventListener('click', () => {
+        showingTrash = true;
+        trashTab.classList.add('active');
+        activeTab?.classList.remove('active');
+        renderDrafts();
+    });
+
+    await renderDrafts();
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
+    initLocalDraftsPanel();
+
     let user = null;
     try { user = JSON.parse(localStorage.getItem('user')); } catch(e) {}
     const token = localStorage.getItem('token');

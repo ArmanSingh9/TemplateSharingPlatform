@@ -60,6 +60,25 @@
 </nav>
 
 <main id="main-content" class="page-body">
+  <!-- Local Design Drafts (Guest or Signed-in, separated by ownerKey) -->
+  <section style="max-width:1200px; margin: 0 auto; padding: 32px 24px 0;" id="localDraftsSection">
+    <div class="section-card">
+      <div class="section-card-title">
+        <span>My Design Drafts <span id="draftOwnerBadge" style="font-size:0.74rem; padding:3px 10px; border-radius:999px; border:var(--stroke-sm); background:var(--color-yellow); color:var(--color-ink); margin-left:8px;"></span></span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" id="draftsActiveTab" class="cat-btn active">Active</button>
+          <button type="button" id="draftsTrashTab" class="cat-btn">Trash</button>
+          <a href="/editor.html" class="btn-primary btn-bouncy" style="font-size:0.82rem; padding:8px 16px;">
+            <i class="ph-bold ph-paint-brush"></i> New Design
+          </a>
+        </div>
+      </div>
+      <div id="localDraftsContainer">
+        <div class="skeleton" style="height:68px; border-radius:14px;"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Auth Gate -->
   <div id="authGate" style="display:none; text-align:center; padding:88px 24px;">
     <div style="max-width:440px; margin:0 auto;" class="auth-card">

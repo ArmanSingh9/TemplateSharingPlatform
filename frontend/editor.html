@@ -852,6 +852,27 @@
   </div>
 </div>
 
+<!-- TWO-TAB CONFLICT MODAL -->
+<div class="quick-modal-backdrop" id="conflictModal" role="dialog" aria-modal="true" aria-labelledby="conflictModalTitle">
+  <div class="quick-modal" style="max-width:480px;">
+    <h2 id="conflictModalTitle" style="font-family:var(--font-display); font-size:1.3rem; font-weight:800; margin-bottom:8px;">Another Tab Updated This Project</h2>
+    <p style="font-size:0.9rem; color:var(--text-secondary); line-height:1.55; margin-bottom:18px;">
+      A newer version of this design was saved in another tab. Choose how to proceed without losing your work:
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" id="conflictSaveCopyBtn" class="ed-btn ed-btn-primary">
+        <i class="ph-bold ph-copy"></i> Save My Work as a Separate Copy
+      </button>
+      <button type="button" id="conflictReloadBtn" class="ed-btn">
+        <i class="ph-bold ph-arrow-clockwise"></i> Reload Newer Version
+      </button>
+      <button type="button" id="conflictOverwriteBtn" class="ed-btn ed-btn-danger">
+        <i class="ph-bold ph-warning"></i> Overwrite Newer Version
+      </button>
+    </div>
+  </div>
+</div>
+
 <script src="/js/main.js"></script>
 <script type="module" src="/js/editor/editor.js"></script>
 </body>

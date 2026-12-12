@@ -1,4 +1,5 @@
-import { saveProject, clearSavedProject } from './storage.js';
+import { saveProject, saveProjectToDevice, clearSavedProject } from './storage.js';
+import { saveAssetToIDB, listAssetsFromIDB } from './idbStorage.js';
 import { runExportJob, computePhysicalMm } from './export.js';
 import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
 import {
@@ -38,7 +39,7 @@ function toHexColor(val, fallback = '#6142DB') {
 }
 
 export class ToolbarController {
-    constructor({ canvasManager, history, layers, guides, pageManager, titleInput, projectId }) {
+    constructor({ canvasManager, history, layers, guides, pageManager, titleInput, projectId, onSaveRequested }) {
         this.cm = canvasManager;
         this.history = history;
         this.layers = layers;
@@ -46,6 +47,7 @@ export class ToolbarController {
         this.pageManager = pageManager || null;
         this.titleInput = titleInput;
         this.projectId = projectId || null;
+        this.onSaveRequested = onSaveRequested || null;
         this.canvas = canvasManager.canvas;
         this.saveStatusText = document.getElementById('saveStatusText');
         this.zoomPctLabel = document.getElementById('zoomPctLabel');
@@ -135,9 +137,18 @@ export class ToolbarController {
         const thumbsGrid = document.getElementById('uploadedThumbsGrid');
         const canvasStage = document.getElementById('canvasStage');
 
-        const renderAssetThumbs = () => {
+        const renderAssetThumbs = async () => {
             if (!thumbsGrid) return;
-            const assets = loadProjectAssets(this.projectId);
+            let assets = loadProjectAssets(this.projectId);
+            try {
+                const idbAssets = await listAssetsFromIDB(this.projectId);
+                if (idbAssets.length > 0) {
+                    const seen = new Set(idbAssets.map((a) => a.dataUrl));
+                    assets = [...idbAssets, ...assets.filter((a) => !seen.has(a.dataUrl))];
+                }
+            } catch {
+                // fallback to localStorage assets
+            }
             thumbsGrid.innerHTML = assets.map((a) => `
                 <button type="button" class="ed-uploaded-thumb" title="${a.name || 'Asset'} (${a.width}×${a.height})">
                     <img src="${a.dataUrl}" alt="${a.name || 'Uploaded asset'}">
@@ -157,7 +168,8 @@ export class ToolbarController {
                 try {
                     const decoded = await validateAndDecodeImageFile(file);
                     saveProjectAsset(decoded, this.projectId);
-                    renderAssetThumbs();
+                    saveAssetToIDB(decoded, this.projectId).catch(() => {});
+                    await renderAssetThumbs();
                     this.cm.addImageFromDataUrl(decoded.dataUrl, decoded);
                     window.showToast?.(`Added ${decoded.name} (${decoded.width}×${decoded.height})`, 'success');
                 } catch (err) {
@@ -233,11 +245,21 @@ export class ToolbarController {
             this.openPageSizeModal?.();
         });
 
-        const doSave = () => {
-            saveProject(this.cm, this.titleInput?.value, this.projectId, this.pageManager);
-            this.pageManager?.renderStrip();
-            this._markSaved(`Saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
-            window.showToast?.('Design saved locally!', 'success');
+        const doSave = async () => {
+            if (this.onSaveRequested) {
+                await this.onSaveRequested();
+                return;
+            }
+            try {
+                await saveProjectToDevice(this.cm, this.titleInput?.value, this.projectId, this.pageManager);
+                this.pageManager?.renderStrip();
+                this._markSaved('Saved on this device');
+                window.showToast?.('Saved on this device!', 'success');
+            } catch {
+                saveProject(this.cm, this.titleInput?.value, this.projectId, this.pageManager);
+                this._markSaved('Save failed — previous save kept');
+                window.showToast?.('Save failed', 'error');
+            }
         };
 
         const doDownload = () => {
