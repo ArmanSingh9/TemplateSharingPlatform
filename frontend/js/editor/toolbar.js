@@ -28,12 +28,13 @@ function toHexColor(val, fallback = '#6142DB') {
 }
 
 export class ToolbarController {
-    constructor({ canvasManager, history, layers, guides, titleInput }) {
+    constructor({ canvasManager, history, layers, guides, titleInput, projectId }) {
         this.cm = canvasManager;
         this.history = history;
         this.layers = layers;
         this.guides = guides;
         this.titleInput = titleInput;
+        this.projectId = projectId || null;
         this.canvas = canvasManager.canvas;
         this.saveStatusText = document.getElementById('saveStatusText');
         this.zoomPctLabel = document.getElementById('zoomPctLabel');
@@ -172,7 +173,7 @@ export class ToolbarController {
         });
 
         const doSave = () => {
-            saveProject(this.cm, this.titleInput?.value);
+            saveProject(this.cm, this.titleInput?.value, this.projectId);
             this._markSaved(`Saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
             window.showToast?.('Design saved locally!', 'success');
         };
@@ -231,6 +232,8 @@ export class ToolbarController {
             propOpacityVal.textContent = `${op}%`;
             propFill.value = toHexColor(obj.fill, '#6142DB');
             propStroke.value = toHexColor(obj.stroke, '#201D38');
+            const repWrap = document.getElementById('replaceImageWrap');
+            if (repWrap) repWrap.style.display = obj.type === 'image' ? 'block' : 'none';
             this._syncTextProps?.(obj);
         };
 
@@ -292,6 +295,33 @@ export class ToolbarController {
 
         document.getElementById('duplicateObjBtn')?.addEventListener('click', () => this.cm.duplicateActive());
         document.getElementById('deleteObjBtn')?.addEventListener('click', () => this.cm.deleteActive());
+
+        document.getElementById('replaceImageInput')?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            const active = this.canvas.getActiveObject();
+            if (!file || !active || active.type !== 'image') return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const dataUrl = ev.target?.result;
+                if (!dataUrl) return;
+                const targetW = active.getScaledWidth();
+                const targetH = active.getScaledHeight();
+                active.setSrc(dataUrl, () => {
+                    if (active.width && active.height) {
+                        active.set({
+                            scaleX: targetW / active.width,
+                            scaleY: targetH / active.height,
+                        });
+                    }
+                    active.setCoords();
+                    this.canvas.requestRenderAll();
+                    this.history.pushState();
+                    window.showToast?.('Image replaced!', 'success');
+                });
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
     }
 
     _bindTypographyControls() {

@@ -10,7 +10,7 @@ export class HistoryManager {
 
     pushState() {
         if (this.isRestoring) return;
-        const snapshot = JSON.stringify(this.canvas.toJSON());
+        const snapshot = JSON.stringify(this.canvas.toJSON(['layerName', 'textEffect']));
         const last = this.undoStack[this.undoStack.length - 1];
         if (last === snapshot) return;
 

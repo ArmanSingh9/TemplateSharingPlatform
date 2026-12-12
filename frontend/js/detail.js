@@ -1,4 +1,6 @@
 import api from './api.js';
+import { getStarterTemplateById, generateStarterPreview } from './editor/starterTemplates.js';
+import { generateProjectId } from './editor/storage.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('detailContainer');
@@ -15,7 +17,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-        const template = await api.getTemplateById(templateId);
+        const starter = getStarterTemplateById(templateId);
+        let template;
+        if (starter) {
+            template = { ...starter, previewImage: await generateStarterPreview(starter) };
+        } else {
+            template = await api.getTemplateById(templateId);
+        }
 
         document.title = `${template.title} | TemplateHub`;
         if (breadcrumb) breadcrumb.textContent = template.title;
@@ -117,6 +125,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 <!-- Actions -->
                 <div class="detail-actions">
+                    ${template.canvasJSON ? `
+                    <button id="useTemplateBtn" class="btn-primary btn-bouncy">
+                        <i class="ph-bold ph-paint-brush"></i> Use Template
+                    </button>` : ''}
                     <button id="downloadBtn" class="btn-download btn-bouncy">
                         <i class="ph-bold ph-cloud-arrow-down"></i> Download Free
                     </button>
@@ -127,8 +139,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         `;
 
-        // Download handler
+        // Use Template handler (opens a new editable project with its own ID)
+        const useBtn = document.getElementById('useTemplateBtn');
+        if (useBtn) {
+            useBtn.onclick = () => {
+                const newProjectId = generateProjectId();
+                window.location.href = `/editor.html?template=${encodeURIComponent(templateId)}&project=${encodeURIComponent(newProjectId)}`;
+            };
+        }
+
+        // Download handler (preserves existing backend download for older uploads)
         document.getElementById('downloadBtn').onclick = () => {
+            if (template.canvasJSON && template.previewImage) {
+                const a = document.createElement('a');
+                a.href = template.previewImage;
+                a.download = `${(template.title || 'template').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.showToast('Preview PNG downloaded!', 'success');
+                return;
+            }
             api.downloadTemplate(templateId);
             window.showToast('Download started!', 'success');
         };

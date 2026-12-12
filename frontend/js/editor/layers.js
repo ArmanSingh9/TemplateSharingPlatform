@@ -67,6 +67,7 @@ export class LayersPanel {
     }
 
     _getObjectLabel(obj, idx) {
+        if (obj.layerName) return obj.layerName;
         if (obj.type === 'i-text' || obj.type === 'textbox' || obj.type === 'text') {
             const snippet = (obj.text || 'Text').slice(0, 18);
             return `T: ${snippet}`;

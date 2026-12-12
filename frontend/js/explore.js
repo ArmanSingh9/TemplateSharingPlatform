@@ -1,4 +1,6 @@
 import api from './api.js';
+import { getStarterTemplates, generateStarterPreview } from './editor/starterTemplates.js';
+import { generateProjectId } from './editor/storage.js';
 
 const EDITABLE_FORMATS = new Set(['PPTX', 'PPT', 'DOCX', 'DOC', 'XLSX', 'XLS', 'FIG', 'PSD', 'AI', 'SVG', 'HTML', 'ZIP']);
 const HISTORY_KEY = 'templatehub_search_history';
@@ -285,7 +287,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <button type="button" class="card-mini-btn primary" data-action="download" data-id="${t._id}">
                   <i class="ph-bold ph-cloud-arrow-down"></i> Download
                 </button>
-                ${editable ? `<a href="/detail.html?id=${t._id}#customize" class="card-mini-btn edit"><i class="ph-bold ph-pencil-simple"></i> Edit</a>` : ''}
+                ${editable ? `<a href="${t.canvasJSON ? `/editor.html?template=${t._id}&project=${generateProjectId()}` : `/detail.html?id=${t._id}#customize`}" class="card-mini-btn edit"><i class="ph-bold ph-pencil-simple"></i> ${t.canvasJSON ? 'Use Template' : 'Edit'}</a>` : ''}
               </div>
             </article>
         `;
@@ -317,7 +319,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (modalEditLink) {
             if (editable) {
                 modalEditLink.style.display = 'inline-flex';
-                modalEditLink.href = `/detail.html?id=${t._id}#customize`;
+                modalEditLink.href = t.canvasJSON
+                    ? `/editor.html?template=${t._id}&project=${generateProjectId()}`
+                    : `/detail.html?id=${t._id}#customize`;
+                modalEditLink.innerHTML = `<i class="ph-bold ph-pencil-simple"></i> ${t.canvasJSON ? 'Use Template' : 'Edit'}`;
             } else {
                 modalEditLink.style.display = 'none';
             }
@@ -446,7 +451,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (state.format) params.format = state.format;
             if (state.editable) params.editable = 'true';
 
-            allFetchedTemplates = await api.getTemplates(params);
+            const starters = await Promise.all(getStarterTemplates().map(async (st) => ({
+                ...st,
+                previewImage: await generateStarterPreview(st),
+            })));
+            const matchingStarters = starters.filter((st) => {
+                if (state.category && state.category !== 'All' && st.category !== state.category) return false;
+                if (state.search) {
+                    const q = state.search.toLowerCase();
+                    if (!`${st.title} ${st.description} ${st.category}`.toLowerCase().includes(q)) return false;
+                }
+                return true;
+            });
+
+            let remoteTemplates = [];
+            try {
+                remoteTemplates = await api.getTemplates(params);
+            } catch (apiErr) {
+                console.warn('Remote API unavailable, showing local starter templates:', apiErr);
+            }
+
+            allFetchedTemplates = [...matchingStarters, ...remoteTemplates];
             populateSubcategories(allFetchedTemplates);
             applyClientFiltersAndRender();
         } catch (error) {

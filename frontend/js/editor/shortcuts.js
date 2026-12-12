@@ -1,6 +1,6 @@
 import { saveProject } from './storage.js';
 
-export function bindEditorShortcuts({ canvasManager, history, titleInput }) {
+export function bindEditorShortcuts({ canvasManager, history, titleInput, getProjectId }) {
     const panBtn = document.getElementById('panModeBtn');
 
     const isEditingText = () => {
@@ -35,7 +35,7 @@ export function bindEditorShortcuts({ canvasManager, history, titleInput }) {
             canvasManager.duplicateActive();
         } else if (mod && key === 's') {
             e.preventDefault();
-            saveProject(canvasManager, titleInput?.value);
+            saveProject(canvasManager, titleInput?.value, getProjectId?.());
             window.showToast?.('Design saved locally!', 'success');
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
             e.preventDefault();
