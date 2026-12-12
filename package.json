@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "dev:backend": "node backend/server.js",
-    "test:local": "node scripts/test-local-env.js"
+    "test:local": "node scripts/test-local-env.js",
+    "check:structure": "node scripts/check-structure.js"
   }
 }
