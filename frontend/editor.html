@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design Studio | TemplateHub</title>
+    <meta name="description" content="Create custom graphics, posters, and templates in TemplateHub's browser-based 2D canvas editor.">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/editor.css">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.1/dist/fabric.min.js"></script>
+</head>
+<body class="editor-body">
+
+<!-- TOP TOOLBAR -->
+<header class="ed-topbar">
+  <div class="ed-topbar-left">
+    <a href="/" class="ed-icon-btn" title="Back to Home" aria-label="Back to Home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
+        <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
+        <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
+        <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+      </svg>
+    </a>
+
+    <div class="ed-file-menu-wrap">
+      <button type="button" id="fileMenuBtn" class="ed-btn" aria-haspopup="true" aria-expanded="false">
+        <i class="ph-bold ph-file"></i> File <i class="ph-bold ph-caret-down"></i>
+      </button>
+      <div class="ed-dropdown" id="fileMenuDropdown" role="menu">
+        <button type="button" id="fileNewBtn" role="menuitem"><i class="ph-bold ph-file-plus"></i> New Blank Canvas</button>
+        <button type="button" id="fileSaveBtn" role="menuitem"><i class="ph-bold ph-floppy-disk"></i> Save Project</button>
+        <button type="button" id="fileExportPngBtn" role="menuitem"><i class="ph-bold ph-download-simple"></i> Download PNG</button>
+      </div>
+    </div>
+
+    <input type="text" id="designTitleInput" class="ed-title-input" value="Untitled Design" aria-label="Design title" maxlength="80">
+  </div>
+
+  <div class="ed-topbar-center">
+    <button type="button" id="undoBtn" class="ed-icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+      <i class="ph-bold ph-arrow-u-up-left"></i>
+    </button>
+    <button type="button" id="redoBtn" class="ed-icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+      <i class="ph-bold ph-arrow-u-up-right"></i>
+    </button>
+    <span class="ed-divider"></span>
+    <button type="button" id="panModeBtn" class="ed-btn" title="Pan Canvas (Space + Drag)" aria-pressed="false">
+      <i class="ph-bold ph-hand"></i> Pan
+    </button>
+  </div>
+
+  <div class="ed-topbar-right">
+    <span id="saveStatusText" class="ed-save-status">Saved locally</span>
+    <button type="button" id="saveBtn" class="ed-btn">
+      <i class="ph-bold ph-floppy-disk"></i> Save
+    </button>
+    <button type="button" id="downloadBtn" class="ed-btn ed-btn-primary">
+      <i class="ph-bold ph-download-simple"></i> Download
+    </button>
+  </div>
+</header>
+
+<!-- MAIN WORKSPACE -->
+<div class="ed-workspace">
+  <!-- LEFT SIDEBAR -->
+  <aside class="ed-left-rail" aria-label="Editor tools">
+    <nav class="ed-rail-tabs" role="tablist" aria-label="Tool categories">
+      <button type="button" class="ed-rail-tab active" data-tab="text" role="tab" aria-selected="true">
+        <i class="ph-bold ph-text-t"></i>
+        <span>Text</span>
+      </button>
+      <button type="button" class="ed-rail-tab" data-tab="shapes" role="tab" aria-selected="false">
+        <i class="ph-bold ph-shapes"></i>
+        <span>Shapes</span>
+      </button>
+      <button type="button" class="ed-rail-tab" data-tab="uploads" role="tab" aria-selected="false">
+        <i class="ph-bold ph-upload-simple"></i>
+        <span>Uploads</span>
+      </button>
+      <button type="button" class="ed-rail-tab" data-tab="backgrounds" role="tab" aria-selected="false">
+        <i class="ph-bold ph-paint-bucket"></i>
+        <span>Backgrounds</span>
+      </button>
+      <button type="button" class="ed-rail-tab" data-tab="layers" role="tab" aria-selected="false">
+        <i class="ph-bold ph-stack"></i>
+        <span>Layers</span>
+      </button>
+    </nav>
+
+    <div class="ed-rail-panel" id="leftToolPanel">
+      <!-- TEXT TAB -->
+      <div class="ed-tab-pane active" data-pane="text">
+        <h2 class="ed-panel-title">Add Text</h2>
+        <button type="button" class="ed-tool-block" data-add-text="heading">
+          <strong style="font-size:1.15rem;">Add a Heading</strong>
+          <span>Plus Jakarta Sans &bull; Bold</span>
+        </button>
+        <button type="button" class="ed-tool-block" data-add-text="subheading">
+          <strong style="font-size:0.98rem;">Add a Subheading</strong>
+          <span>Poppins &bull; SemiBold</span>
+        </button>
+        <button type="button" class="ed-tool-block" data-add-text="body">
+          <strong style="font-size:0.86rem;">Add Body Text</strong>
+          <span>Inter &bull; Regular</span>
+        </button>
+      </div>
+
+      <!-- SHAPES TAB -->
+      <div class="ed-tab-pane" data-pane="shapes">
+        <h2 class="ed-panel-title">Shapes</h2>
+        <div class="ed-shapes-grid">
+          <button type="button" class="ed-shape-btn" data-add-shape="rect" title="Rectangle">
+            <i class="ph-bold ph-square"></i><span>Rectangle</span>
+          </button>
+          <button type="button" class="ed-shape-btn" data-add-shape="circle" title="Circle">
+            <i class="ph-bold ph-circle"></i><span>Circle</span>
+          </button>
+          <button type="button" class="ed-shape-btn" data-add-shape="triangle" title="Triangle">
+            <i class="ph-bold ph-triangle"></i><span>Triangle</span>
+          </button>
+          <button type="button" class="ed-shape-btn" data-add-shape="star" title="Star">
+            <i class="ph-bold ph-star"></i><span>Star</span>
+          </button>
+          <button type="button" class="ed-shape-btn" data-add-shape="line" title="Line">
+            <i class="ph-bold ph-minus"></i><span>Line</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- UPLOADS TAB -->
+      <div class="ed-tab-pane" data-pane="uploads">
+        <h2 class="ed-panel-title">Upload Image</h2>
+        <label class="ed-upload-drop" for="imageUploadInput">
+          <i class="ph-bold ph-image"></i>
+          <strong>Choose Image</strong>
+          <span>PNG, JPG, SVG, WEBP</span>
+          <input type="file" id="imageUploadInput" accept="image/*" style="display:none;">
+        </label>
+        <div id="uploadedThumbsGrid" class="ed-uploaded-grid"></div>
+      </div>
+
+      <!-- BACKGROUNDS TAB -->
+      <div class="ed-tab-pane" data-pane="backgrounds">
+        <h2 class="ed-panel-title">Canvas Background</h2>
+        <div class="ed-bg-swatches" id="bgSwatches">
+          <button type="button" class="ed-bg-swatch" data-bg="#FFFFFF" style="background:#FFFFFF;" title="White"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#FFF9EF" style="background:#FFF9EF;" title="Cream"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#FFD35A" style="background:#FFD35A;" title="Mango Yellow"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#75E2BF" style="background:#75E2BF;" title="Mint Green"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#83D5FF" style="background:#83D5FF;" title="Sky Blue"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#FFB8D9" style="background:#FFB8D9;" title="Light Pink"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#FF806E" style="background:#FF806E;" title="Coral Orange"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#6142DB" style="background:#6142DB;" title="Primary Violet"></button>
+          <button type="button" class="ed-bg-swatch" data-bg="#201D38" style="background:#201D38;" title="Dark Ink"></button>
+        </div>
+        <div class="ed-prop-row" style="margin-top:14px;">
+          <label for="customBgColor">Custom Color</label>
+          <input type="color" id="customBgColor" value="#FFFFFF">
+        </div>
+      </div>
+
+      <!-- LAYERS TAB -->
+      <div class="ed-tab-pane" data-pane="layers">
+        <h2 class="ed-panel-title">Layers</h2>
+        <div id="layersList" class="ed-layers-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTRE CANVAS WORKSPACE -->
+  <main class="ed-canvas-stage" id="canvasStage" aria-label="Canvas workspace">
+    <div class="ed-canvas-frame" id="canvasFrame">
+      <canvas id="editorCanvas"></canvas>
+    </div>
+  </main>
+
+  <!-- RIGHT PROPERTIES PANEL -->
+  <aside class="ed-right-panel" aria-label="Selected object properties">
+    <h2 class="ed-panel-title">Properties</h2>
+
+    <div id="noSelectionState" class="ed-empty-props">
+      <i class="ph-bold ph-cursor-click"></i>
+      <p>Select an object on the canvas to edit its position, size, rotation, opacity, and colours.</p>
+    </div>
+
+    <div id="propsForm" class="ed-props-form" style="display:none;">
+      <div class="ed-prop-grid-2">
+        <div class="ed-prop-field">
+          <label for="propX">X</label>
+          <input type="number" id="propX" step="1">
+        </div>
+        <div class="ed-prop-field">
+          <label for="propY">Y</label>
+          <input type="number" id="propY" step="1">
+        </div>
+        <div class="ed-prop-field">
+          <label for="propW">W</label>
+          <input type="number" id="propW" min="1" step="1">
+        </div>
+        <div class="ed-prop-field">
+          <label for="propH">H</label>
+          <input type="number" id="propH" min="1" step="1">
+        </div>
+      </div>
+
+      <div class="ed-prop-field">
+        <label for="propAngle">Rotation (&deg;)</label>
+        <input type="number" id="propAngle" min="-360" max="360" step="1">
+      </div>
+
+      <div class="ed-prop-field">
+        <label for="propOpacity">Opacity (<span id="propOpacityVal">100%</span>)</label>
+        <input type="range" id="propOpacity" min="0" max="100" value="100">
+      </div>
+
+      <div class="ed-prop-row">
+        <label for="propFill">Fill Colour</label>
+        <input type="color" id="propFill" value="#6142DB">
+      </div>
+
+      <div class="ed-prop-row">
+        <label for="propStroke">Border Colour</label>
+        <input type="color" id="propStroke" value="#201D38">
+      </div>
+
+      <div class="ed-prop-actions">
+        <button type="button" id="duplicateObjBtn" class="ed-btn" style="flex:1;" title="Duplicate (Ctrl+D)">
+          <i class="ph-bold ph-copy"></i> Duplicate
+        </button>
+        <button type="button" id="deleteObjBtn" class="ed-btn ed-btn-danger" style="flex:1;" title="Delete (Del)">
+          <i class="ph-bold ph-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- BOTTOM TOOLBAR -->
+<footer class="ed-bottombar">
+  <div class="ed-bottom-left">
+    <label for="canvasDimsSelect" class="ed-bottom-label">Canvas:</label>
+    <select id="canvasDimsSelect" class="ed-dims-select" aria-label="Canvas dimensions">
+      <option value="1080x1080">1080 &times; 1080 px (Square)</option>
+      <option value="1200x800" selected>1200 &times; 800 px (Landscape)</option>
+      <option value="1080x1920">1080 &times; 1920 px (Story)</option>
+      <option value="1920x1080">1920 &times; 1080 px (Banner)</option>
+    </select>
+  </div>
+
+  <div class="ed-bottom-right">
+    <button type="button" id="zoomOutBtn" class="ed-icon-btn" title="Zoom Out" aria-label="Zoom Out">
+      <i class="ph-bold ph-minus"></i>
+    </button>
+    <span id="zoomPctLabel" class="ed-zoom-pct">100%</span>
+    <button type="button" id="zoomInBtn" class="ed-icon-btn" title="Zoom In" aria-label="Zoom In">
+      <i class="ph-bold ph-plus"></i>
+    </button>
+    <button type="button" id="fitScreenBtn" class="ed-btn">Fit to Screen</button>
+    <button type="button" id="actualSizeBtn" class="ed-btn">100%</button>
+  </div>
+</footer>
+
+<script src="/js/main.js"></script>
+<script type="module" src="/js/editor/editor.js"></script>
+</body>
+</html>
