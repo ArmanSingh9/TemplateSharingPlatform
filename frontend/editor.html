@@ -153,12 +153,12 @@
 
       <!-- UPLOADS TAB -->
       <div class="ed-tab-pane" data-pane="uploads">
-        <h2 class="ed-panel-title">Upload Image</h2>
-        <label class="ed-upload-drop" for="imageUploadInput">
+        <h2 class="ed-panel-title">Upload Photo</h2>
+        <label class="ed-upload-drop" id="editorUploadDrop" for="imageUploadInput">
           <i class="ph-bold ph-image"></i>
-          <strong>Choose Image</strong>
-          <span>PNG, JPG, SVG, WEBP</span>
-          <input type="file" id="imageUploadInput" accept="image/*" style="display:none;">
+          <strong>Drop, Paste or Browse</strong>
+          <span>JPEG, PNG, WebP &bull; Ctrl+V supported</span>
+          <input type="file" id="imageUploadInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
         </label>
         <div id="uploadedThumbsGrid" class="ed-uploaded-grid"></div>
       </div>
@@ -382,10 +382,52 @@
         <input type="color" id="propStroke" value="#201D38">
       </div>
 
-      <div id="replaceImageWrap" style="display:none;">
+      <div id="replaceImageWrap" class="ed-text-props" style="display:none;">
+        <hr style="border:none; border-top:1px solid var(--border-subtle); margin:4px 0;">
+        <h3 class="ed-sub-title" style="margin-top:4px;">Photo, Crop &amp; Frame</h3>
+
+        <div class="ed-btn-strip" style="grid-template-columns: repeat(3, 1fr);">
+          <button type="button" id="frameRectBtn" class="ed-mini-toggle" title="Rectangular Frame">Rect</button>
+          <button type="button" id="frameRoundedBtn" class="ed-mini-toggle" title="Rounded Frame">Round</button>
+          <button type="button" id="frameCircleBtn" class="ed-mini-toggle" title="Circular Frame">Circle</button>
+        </div>
+
+        <div class="ed-prop-grid-2">
+          <div class="ed-prop-field">
+            <label for="cropAspectSelect">Crop Ratio</label>
+            <select id="cropAspectSelect" class="ed-dims-select" style="height:34px;">
+              <option value="free">Free</option>
+              <option value="1:1">Square (1:1)</option>
+              <option value="4:5">Portrait (4:5)</option>
+              <option value="16:9">Wide (16:9)</option>
+              <option value="9:16">Story (9:16)</option>
+            </select>
+          </div>
+          <div class="ed-prop-field">
+            <label for="cropZoomRange">Crop Zoom</label>
+            <input type="range" id="cropZoomRange" min="1" max="3" step="0.05" value="1">
+          </div>
+        </div>
+
+        <div class="ed-prop-grid-2">
+          <div class="ed-prop-field">
+            <label for="cropPanX">Pan X</label>
+            <input type="range" id="cropPanX" min="0" max="1" step="0.02" value="0.5">
+          </div>
+          <div class="ed-prop-field">
+            <label for="cropPanY">Pan Y</label>
+            <input type="range" id="cropPanY" min="0" max="1" step="0.02" value="0.5">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="flipHBtn" class="ed-btn" style="flex:1; font-size:0.75rem;"><i class="ph-bold ph-flip-horizontal"></i> Flip H</button>
+          <button type="button" id="flipVBtn" class="ed-btn" style="flex:1; font-size:0.75rem;"><i class="ph-bold ph-flip-vertical"></i> Flip V</button>
+        </div>
+
         <label class="ed-btn" style="width:100%;">
-          <i class="ph-bold ph-arrows-clockwise"></i> Replace Image
-          <input type="file" id="replaceImageInput" accept="image/*" style="display:none;">
+          <i class="ph-bold ph-arrows-clockwise"></i> Replace Photo
+          <input type="file" id="replaceImageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
         </label>
       </div>
 

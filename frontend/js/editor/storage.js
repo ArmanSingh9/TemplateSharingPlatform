@@ -1,3 +1,5 @@
+import { IMAGE_CUSTOM_PROPS } from './uploads.js';
+
 const STORAGE_KEY = 'templatehub_editor_project';
 const PROJECT_PREFIX = 'templatehub_project_';
 
@@ -12,7 +14,7 @@ export function saveProject(canvasManager, title, projectId = null) {
         width: canvasManager.logicalWidth,
         height: canvasManager.logicalHeight,
         updatedAt: new Date().toISOString(),
-        canvasJSON: canvasManager.canvas.toJSON(['layerName', 'textEffect']),
+        canvasJSON: canvasManager.canvas.toJSON(IMAGE_CUSTOM_PROPS),
     };
     const serialized = JSON.stringify(payload);
     if (projectId) {

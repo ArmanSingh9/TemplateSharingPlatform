@@ -186,8 +186,10 @@ export class CanvasManager {
         return obj;
     }
 
-    addImageFromDataUrl(dataUrl) {
+    addImageFromDataUrl(dataUrl, meta = {}) {
         window.fabric.Image.fromURL(dataUrl, (img) => {
+            const origW = meta.width || img.width || 200;
+            const origH = meta.height || img.height || 200;
             const maxDim = Math.min(this.logicalWidth, this.logicalHeight) * 0.55;
             if (img.width > maxDim || img.height > maxDim) {
                 const scale = Math.min(maxDim / img.width, maxDim / img.height);
@@ -196,6 +198,15 @@ export class CanvasManager {
             img.set({
                 left: (this.logicalWidth - img.getScaledWidth()) / 2,
                 top: (this.logicalHeight - img.getScaledHeight()) / 2,
+                layerName: meta.name ? `Photo: ${meta.name}` : undefined,
+                originalSrc: dataUrl,
+                originalWidth: origW,
+                originalHeight: origH,
+                cropAspect: 'free',
+                cropZoom: 1,
+                panX: 0.5,
+                panY: 0.5,
+                frameShape: 'rect',
             });
             this.canvas.add(img);
             this.canvas.setActiveObject(img);

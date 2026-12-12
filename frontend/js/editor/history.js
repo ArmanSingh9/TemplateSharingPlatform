@@ -1,3 +1,5 @@
+import { IMAGE_CUSTOM_PROPS } from './uploads.js';
+
 export class HistoryManager {
     constructor(canvas, onStateChange) {
         this.canvas = canvas;
@@ -10,7 +12,7 @@ export class HistoryManager {
 
     pushState() {
         if (this.isRestoring) return;
-        const snapshot = JSON.stringify(this.canvas.toJSON(['layerName', 'textEffect']));
+        const snapshot = JSON.stringify(this.canvas.toJSON(IMAGE_CUSTOM_PROPS));
         const last = this.undoStack[this.undoStack.length - 1];
         if (last === snapshot) return;
 

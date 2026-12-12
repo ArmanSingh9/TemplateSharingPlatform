@@ -17,6 +17,10 @@ import {
     toggleFavoriteColor, getBrandPalettes, saveBrandPalette, extractDocumentColors,
     extractPaletteFromImage, buildFabricGradient, applyColorToObject, replaceColorInCanvas,
 } from './colors.js';
+import {
+    validateAndDecodeImageFile, loadProjectAssets, saveProjectAsset,
+    applyImageCropAndFrame, replacePhotoPreservingFrame,
+} from './uploads.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -115,27 +119,72 @@ export class ToolbarController {
         });
 
         const uploadInput = document.getElementById('imageUploadInput');
+        const uploadDrop = document.getElementById('editorUploadDrop');
         const thumbsGrid = document.getElementById('uploadedThumbsGrid');
-        uploadInput?.addEventListener('change', (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target?.result;
-                if (!dataUrl) return;
-                this.cm.addImageFromDataUrl(dataUrl);
-                if (thumbsGrid) {
-                    const thumbBtn = document.createElement('button');
-                    thumbBtn.type = 'button';
-                    thumbBtn.className = 'ed-uploaded-thumb';
-                    thumbBtn.innerHTML = `<img src="${dataUrl}" alt="Uploaded asset">`;
-                    thumbBtn.addEventListener('click', () => this.cm.addImageFromDataUrl(dataUrl));
-                    thumbsGrid.prepend(thumbBtn);
+        const canvasStage = document.getElementById('canvasStage');
+
+        const renderAssetThumbs = () => {
+            if (!thumbsGrid) return;
+            const assets = loadProjectAssets(this.projectId);
+            thumbsGrid.innerHTML = assets.map((a) => `
+                <button type="button" class="ed-uploaded-thumb" title="${a.name || 'Asset'} (${a.width}×${a.height})">
+                    <img src="${a.dataUrl}" alt="${a.name || 'Uploaded asset'}">
+                </button>
+            `).join('');
+            thumbsGrid.querySelectorAll('.ed-uploaded-thumb').forEach((btn, idx) => {
+                btn.addEventListener('click', () => {
+                    const asset = assets[idx];
+                    if (asset) this.cm.addImageFromDataUrl(asset.dataUrl, asset);
+                });
+            });
+        };
+
+        const handleImageFiles = async (fileList) => {
+            const files = Array.from(fileList || []);
+            for (const file of files) {
+                try {
+                    const decoded = await validateAndDecodeImageFile(file);
+                    saveProjectAsset(decoded, this.projectId);
+                    renderAssetThumbs();
+                    this.cm.addImageFromDataUrl(decoded.dataUrl, decoded);
+                    window.showToast?.(`Added ${decoded.name} (${decoded.width}×${decoded.height})`, 'success');
+                } catch (err) {
+                    window.showToast?.(err.message || 'Could not open image.', 'error');
                 }
-            };
-            reader.readAsDataURL(file);
+            }
+        };
+
+        uploadInput?.addEventListener('change', (e) => {
+            if (e.target.files?.length) handleImageFiles(e.target.files);
             uploadInput.value = '';
         });
+
+        [uploadDrop, canvasStage].forEach((zone) => {
+            if (!zone) return;
+            zone.addEventListener('dragover', (e) => e.preventDefault());
+            zone.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length) {
+                    e.preventDefault();
+                    handleImageFiles(e.dataTransfer.files);
+                }
+            });
+        });
+
+        window.addEventListener('paste', (e) => {
+            const tag = document.activeElement?.tagName?.toLowerCase();
+            if (tag === 'input' || tag === 'textarea') return;
+            const items = Array.from(e.clipboardData?.items || []);
+            const imgItem = items.find((it) => it.type.startsWith('image/'));
+            if (imgItem) {
+                const file = imgItem.getAsFile();
+                if (file) {
+                    e.preventDefault();
+                    handleImageFiles([file]);
+                }
+            }
+        });
+
+        renderAssetThumbs();
 
         document.querySelectorAll('.ed-bg-swatch').forEach((swatch) => {
             swatch.addEventListener('click', () => {
@@ -233,7 +282,21 @@ export class ToolbarController {
             propFill.value = toHexColor(obj.fill, '#6142DB');
             propStroke.value = toHexColor(obj.stroke, '#201D38');
             const repWrap = document.getElementById('replaceImageWrap');
-            if (repWrap) repWrap.style.display = obj.type === 'image' ? 'block' : 'none';
+            if (repWrap) repWrap.style.display = obj.type === 'image' ? 'flex' : 'none';
+            if (obj.type === 'image') {
+                const frame = obj.frameShape || 'rect';
+                document.getElementById('frameRectBtn')?.classList.toggle('active', frame === 'rect');
+                document.getElementById('frameRoundedBtn')?.classList.toggle('active', frame === 'rounded');
+                document.getElementById('frameCircleBtn')?.classList.toggle('active', frame === 'circle');
+                const cropSel = document.getElementById('cropAspectSelect');
+                if (cropSel) cropSel.value = obj.cropAspect || 'free';
+                const zoomRng = document.getElementById('cropZoomRange');
+                if (zoomRng) zoomRng.value = obj.cropZoom || 1;
+                const panXIn = document.getElementById('cropPanX');
+                if (panXIn) panXIn.value = obj.panX ?? 0.5;
+                const panYIn = document.getElementById('cropPanY');
+                if (panYIn) panYIn.value = obj.panY ?? 0.5;
+            }
             this._syncTextProps?.(obj);
         };
 
@@ -296,30 +359,54 @@ export class ToolbarController {
         document.getElementById('duplicateObjBtn')?.addEventListener('click', () => this.cm.duplicateActive());
         document.getElementById('deleteObjBtn')?.addEventListener('click', () => this.cm.deleteActive());
 
-        document.getElementById('replaceImageInput')?.addEventListener('change', (e) => {
+        const mutatePhoto = (opts) => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'image') return;
+            applyImageCropAndFrame(active, opts);
+            this.canvas.requestRenderAll();
+            syncPropsFromSelection();
+            this.history.pushState();
+        };
+
+        document.getElementById('frameRectBtn')?.addEventListener('click', () => mutatePhoto({ frameShape: 'rect' }));
+        document.getElementById('frameRoundedBtn')?.addEventListener('click', () => mutatePhoto({ frameShape: 'rounded' }));
+        document.getElementById('frameCircleBtn')?.addEventListener('click', () => mutatePhoto({ frameShape: 'circle' }));
+        document.getElementById('cropAspectSelect')?.addEventListener('change', (e) => mutatePhoto({ aspect: e.target.value }));
+        document.getElementById('cropZoomRange')?.addEventListener('input', (e) => mutatePhoto({ zoom: Number(e.target.value) }));
+        document.getElementById('cropPanX')?.addEventListener('input', (e) => mutatePhoto({ panX: Number(e.target.value) }));
+        document.getElementById('cropPanY')?.addEventListener('input', (e) => mutatePhoto({ panY: Number(e.target.value) }));
+
+        document.getElementById('flipHBtn')?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'image') return;
+            active.set('flipX', !active.flipX);
+            this.canvas.requestRenderAll();
+            this.history.pushState();
+        });
+        document.getElementById('flipVBtn')?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'image') return;
+            active.set('flipY', !active.flipY);
+            this.canvas.requestRenderAll();
+            this.history.pushState();
+        });
+
+        document.getElementById('replaceImageInput')?.addEventListener('change', async (e) => {
             const file = e.target.files?.[0];
             const active = this.canvas.getActiveObject();
             if (!file || !active || active.type !== 'image') return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target?.result;
-                if (!dataUrl) return;
-                const targetW = active.getScaledWidth();
-                const targetH = active.getScaledHeight();
-                active.setSrc(dataUrl, () => {
-                    if (active.width && active.height) {
-                        active.set({
-                            scaleX: targetW / active.width,
-                            scaleY: targetH / active.height,
-                        });
-                    }
-                    active.setCoords();
+            try {
+                const decoded = await validateAndDecodeImageFile(file);
+                saveProjectAsset(decoded, this.projectId);
+                replacePhotoPreservingFrame(active, decoded, () => {
                     this.canvas.requestRenderAll();
+                    syncPropsFromSelection();
                     this.history.pushState();
-                    window.showToast?.('Image replaced!', 'success');
+                    window.showToast?.('Photo replaced while preserving frame!', 'success');
                 });
-            };
-            reader.readAsDataURL(file);
+            } catch (err) {
+                window.showToast?.(err.message || 'Could not replace photo.', 'error');
+            }
             e.target.value = '';
         });
     }
