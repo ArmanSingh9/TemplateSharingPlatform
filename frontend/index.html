@@ -80,58 +80,85 @@
       </div>
     </div>
 
-    <!-- Right Column: Real Designer's Desk with Hand-Drawn Annotations -->
-    <div class="hero-stage hero-desk-stage" id="heroStage">
-      <div class="hero-desk-frame">
+    <!-- Right Column: Working Animation Desk Scene + Useful 3-Template Switcher -->
+    <div class="hero-stage anim-desk-stage" id="heroStage">
+      <div class="anim-desk-scene">
         <img src="/images/hero-desk.jpg"
-             alt="Overhead studio photo of a designer's oak desk with printed poster paper, brass ruler, mechanical pencil, and smartphone"
+             alt="Working animation desk with warm paper, pencil, and finished printed poster"
              class="hero-desk-photo"
              width="960"
              height="540"
              fetchpriority="high"
              decoding="async">
 
-        <!-- Original Illustrated Masking Tape -->
-        <svg class="desk-tape desk-tape-tl" width="88" height="32" viewBox="0 0 88 32" fill="none" aria-hidden="true">
-          <path d="M4 7L82 3L85 26L2 29L4 7Z" fill="#FFD35A" fill-opacity="0.88" stroke="#20242B" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M12 10L74 7" stroke="#20242B" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 4"/>
-        </svg>
-        <svg class="desk-tape desk-tape-br" width="76" height="28" viewBox="0 0 76 28" fill="none" aria-hidden="true">
-          <path d="M3 4L73 6L70 25L5 22L3 4Z" fill="#ACCAAA" fill-opacity="0.92" stroke="#20242B" stroke-width="2" stroke-linejoin="round"/>
+        <!-- Single Poster Split: B&W Pencil Storyboard Sketch (left) -> Vivid Template Preview (right) -->
+        <div class="anim-poster-card" id="animPosterCard">
+          <img id="heroScenePreviewImg"
+               src="/images/previews/preview_brand.png"
+               alt="Shop Poster editable template preview"
+               class="anim-poster-color"
+               width="320"
+               height="220"
+               decoding="async">
+          <div class="anim-poster-sketch" aria-hidden="true">
+            <img id="heroSceneSketchImg" src="/images/previews/preview_brand.png" alt="" width="320" height="220" decoding="async">
+          </div>
+          <div class="anim-split-line" aria-hidden="true"></div>
+          <span class="anim-poster-badge" id="heroSceneTitle">PC Repair Shop Poster</span>
+          <span class="anim-poster-dims" id="heroSceneDims">800 × 1120 px</span>
+        </div>
+
+        <!-- Original Cel-Shaded Illustrator's Hand Drawing the Contour -->
+        <svg class="anim-hand-svg" viewBox="0 0 180 140" fill="none" aria-hidden="true">
+          <!-- Mechanical Pencil -->
+          <g transform="rotate(-36 86 68)">
+            <rect x="40" y="56" width="76" height="14" rx="3" fill="#EF553F" stroke="#21192F" stroke-width="2.5"/>
+            <rect x="96" y="56" width="20" height="14" rx="2" fill="#8C9EFF" stroke="#21192F" stroke-width="2.5"/>
+            <path d="M40 56L22 63L40 70V56Z" fill="#FFF8ED" stroke="#21192F" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M27 61L22 63L27 65V61Z" fill="#21192F"/>
+          </g>
+          <!-- Cel-shaded Hand -->
+          <path d="M96 132C94 102 104 78 124 68C136 62 150 66 156 76L176 112V138H96V132Z" fill="#F2C1A0" stroke="#21192F" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M124 68C116 84 114 104 118 126" stroke="#21192F" stroke-width="2" stroke-linecap="round"/>
+          <!-- Drawn contour trail -->
+          <path d="M16 118C28 96 40 82 52 78" stroke="#21192F" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4"/>
         </svg>
 
-        <!-- Hand-drawn Pencil Marks & Annotation Arrow -->
-        <svg class="desk-pencil-marks" viewBox="0 0 420 280" fill="none" aria-hidden="true">
-          <!-- Hand-drawn dashed selection outline -->
-          <rect x="174" y="24" width="212" height="220" rx="14" stroke="#304FFE" stroke-width="2.5" stroke-dasharray="8 6" transform="rotate(-2.5 280 134)"/>
-          <!-- Hand-drawn pencil annotation arrow -->
-          <path d="M48 194C84 218 128 214 164 186" stroke="#20242B" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4"/>
-          <path d="M153 183L166 184L162 197" stroke="#20242B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Margin tick marks -->
-          <path d="M26 40H42M34 32V48" stroke="#FF7549" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="88" cy="54" r="5" fill="#FF7549" stroke="#20242B" stroke-width="2"/>
-        </svg>
-
-        <!-- Tilted Editable Design Card ("Edit this design" entry point) -->
-        <a href="/editor.html?starter=tpl-pc-repair-poster" class="hero-editable-card" aria-label="Edit this design: Open PC Repair Poster in the editor">
-          <span class="handle tl" aria-hidden="true"></span>
-          <span class="handle tr" aria-hidden="true"></span>
-          <span class="handle bl" aria-hidden="true"></span>
-          <span class="handle br" aria-hidden="true"></span>
-          <div class="hero-card-thumb">
-            <img src="/images/previews/preview_brand.png" alt="Editable poster preview" width="240" height="150" decoding="async">
-            <span class="hero-card-chip">Editable Poster</span>
-          </div>
-          <div class="hero-card-fields" aria-hidden="true">
-            <span>Shop Name</span>
-            <span>Prices</span>
-            <span>Phone</span>
-          </div>
-          <span class="hero-card-cta">
-            <i class="ph-bold ph-pencil-simple"></i> Edit this design
-          </span>
-        </a>
+        <!-- Single Translucent 3D Colour Wheel with Physical Shadow Overlapping the Poster -->
+        <div class="anim-color-wheel" aria-hidden="true">
+          <div class="anim-wheel-disc"></div>
+          <div class="anim-wheel-hub"></div>
+        </div>
       </div>
+
+      <!-- Useful 3-Template Switcher + Real Edit Entry Point -->
+      <div class="hero-switcher-bar" role="tablist" aria-label="Choose a starter template">
+        <button type="button" class="hero-switch-btn active" role="tab" aria-selected="true"
+                data-tpl-id="tpl-pc-repair-poster"
+                data-tpl-title="PC Repair Shop Poster"
+                data-tpl-dims="800 × 1120 px"
+                data-tpl-img="/images/previews/preview_brand.png">
+          Shop Poster
+        </button>
+        <button type="button" class="hero-switch-btn" role="tab" aria-selected="false"
+                data-tpl-id="tpl-ps5-livestream-thumb"
+                data-tpl-title="PS5 Livestream Thumbnail"
+                data-tpl-dims="1280 × 720 px"
+                data-tpl-img="/images/previews/preview_code_dash.png">
+          Gaming Thumbnail
+        </button>
+        <button type="button" class="hero-switch-btn" role="tab" aria-selected="false"
+                data-tpl-id="tpl-college-fest-poster"
+                data-tpl-title="College Fest Poster"
+                data-tpl-dims="800 × 1120 px"
+                data-tpl-img="/images/previews/preview_marketing.png">
+          College Event Flyer
+        </button>
+      </div>
+
+      <a href="/editor.html?template=tpl-pc-repair-poster" id="heroEditDesignBtn" class="hero-edit-primary-cta">
+        <i class="ph-bold ph-pencil-simple"></i> Edit this design
+      </a>
     </div>
   </div>
 </section>

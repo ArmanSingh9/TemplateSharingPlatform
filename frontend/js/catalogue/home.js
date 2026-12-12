@@ -1,5 +1,42 @@
 import api from '../shared/api.js';
 
+function initHeroTemplateSwitcher() {
+    const buttons = document.querySelectorAll('.hero-switch-btn');
+    const previewImg = document.getElementById('heroScenePreviewImg');
+    const sketchImg = document.getElementById('heroSceneSketchImg');
+    const titleEl = document.getElementById('heroSceneTitle');
+    const dimsEl = document.getElementById('heroSceneDims');
+    const editBtn = document.getElementById('heroEditDesignBtn');
+    if (!buttons.length || !editBtn) return;
+
+    buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            buttons.forEach((b) => {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+
+            const tplId = btn.dataset.tplId;
+            const tplTitle = btn.dataset.tplTitle || 'Template';
+            const tplDims = btn.dataset.tplDims || '';
+            const tplImg = btn.dataset.tplImg || '';
+
+            if (previewImg && tplImg) {
+                previewImg.src = tplImg;
+                previewImg.alt = `${tplTitle} editable template preview`;
+            }
+            if (sketchImg && tplImg) sketchImg.src = tplImg;
+            if (titleEl) titleEl.textContent = tplTitle;
+            if (dimsEl) dimsEl.textContent = tplDims;
+            editBtn.href = `/editor.html?template=${encodeURIComponent(tplId)}`;
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initHeroTemplateSwitcher);
+
 const CATEGORY_META = [
     { name: 'Presentations', icon: 'ph-presentation-chart', color: 'var(--color-yellow)' },
     { name: 'Documents', icon: 'ph-file-text', color: 'var(--color-sky)' },
