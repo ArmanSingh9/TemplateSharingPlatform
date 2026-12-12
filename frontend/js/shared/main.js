@@ -543,27 +543,27 @@ function initPasswordToggles() {
 //  DARK MODE TOGGLE
 // ═══════════════════════════
 function initDarkMode() {
-    // Apply saved preference
-    if (localStorage.getItem('darkMode') === 'true') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-    }
+    // Default to Midnight Ink dark mode unless user explicitly chose light mode
+    const savedPref = localStorage.getItem('darkMode');
+    const initialTheme = savedPref === 'false' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', initialTheme);
 
     const nav = document.querySelector('.nav-inner');
     if (!nav) return;
 
     const btn = document.createElement('button');
     btn.id = 'darkModeBtn';
-    btn.setAttribute('aria-label', 'Toggle dark mode');
-    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    btn.setAttribute('aria-label', 'Toggle light and dark mode');
+    const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
     btn.innerHTML = isDark() ? '<i class="ph-bold ph-sun"></i>' : '<i class="ph-bold ph-moon"></i>';
     btn.style.cssText = `
         width: 34px;
         height: 34px;
-        border: 1.5px solid var(--brand-gray-200, #E5E7EB);
+        border: 1px solid var(--border-subtle, rgba(246, 243, 250, 0.16));
         border-radius: 8px;
-        background: transparent;
+        background: var(--bg-surface-alt, transparent);
         cursor: pointer;
-        color: var(--brand-gray-600, #4B5563);
+        color: var(--text-primary, #F6F3FA);
         font-size: 1.1rem;
         display: flex;
         align-items: center;
@@ -573,10 +573,10 @@ function initDarkMode() {
     `;
 
     btn.onclick = () => {
-        const dark = isDark();
-        document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-        localStorage.setItem('darkMode', !dark);
-        btn.innerHTML = !dark ? '<i class="ph-bold ph-sun"></i>' : '<i class="ph-bold ph-moon"></i>';
+        const nextDark = !isDark();
+        document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
+        localStorage.setItem('darkMode', String(nextDark));
+        btn.innerHTML = nextDark ? '<i class="ph-bold ph-sun"></i>' : '<i class="ph-bold ph-moon"></i>';
     };
 
     const actions = nav.querySelector('.nav-actions');
