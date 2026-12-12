@@ -56,7 +56,7 @@ app.use('/api/designs',   require('./routes/designRoutes'));
 app.get('/api', (req, res) => {
     res.json({
         status:  'ok',
-        message: 'TemplateHub API is running',
+        message: 'FrameRaag API is running',
         env:     env.nodeEnv,
     });
 });

@@ -1,0 +1,16 @@
+{
+  "name": "FrameRaag",
+  "short_name": "FrameRaag",
+  "description": "Create luminous posters, gaming thumbnails, and social stories in one fast browser workspace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100E18",
+  "theme_color": "#100E18",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

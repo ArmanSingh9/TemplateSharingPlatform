@@ -1,6 +1,6 @@
-# TemplateHub — Template Sharing Platform
+# FrameRaag — Creative Design & Template Workspace
 
-A full-stack web platform for sharing, discovering, and downloading free design templates.
+A full-stack creative studio and template platform for discovering, customizing, and exporting posters, thumbnails, résumés, and social graphics in the browser.
 
 ## 🚀 Tech Stack
 

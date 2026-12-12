@@ -117,7 +117,7 @@ function triggerBlobDownload(blobOrUrl, filename) {
 
 export async function runExportJob({
     pages,
-    title = 'design',
+    title = 'frameraag-design',
     format = 'png',
     quality = 0.92,
     jpegBg = '#FFFFFF',

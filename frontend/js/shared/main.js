@@ -334,13 +334,12 @@ function initMobileMenu() {
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
             <a href="/" class="nav-logo" style="font-size:1.1rem;">
                 <div class="nav-logo-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="#FFBA47" stroke-width="2"/>
-                    <circle cx="12" cy="12" r="5" stroke="#C9349B" stroke-width="2"/>
-                    <circle cx="12" cy="12" r="2" fill="#FFBA47"/>
+                  <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+                    <path d="M6 11V7.5C6 6.67 6.67 6 7.5 6H11M21 6H24.5C25.33 6 26 6.67 26 7.5V11M26 21V24.5C26 25.33 25.33 26 24.5 26H21M11 26H7.5C6.67 26 6 25.33 6 24.5V21" stroke="#FFBA47" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M9.5 16H12L14 11.5L16.5 20.5L19 13.5L20.5 16H22.5" stroke="#F36A78" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
-                TemplateHub
+                FrameRaag
             </a>
             <button id="closeDrawer" aria-label="Close menu" style="background:var(--bg-surface-alt);border:var(--stroke-sm);border-radius:10px;cursor:pointer;font-size:1.25rem;color:var(--text-primary);padding:6px 8px;line-height:1;">
                 <i class="ph-bold ph-x"></i>

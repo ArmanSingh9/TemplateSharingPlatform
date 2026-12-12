@@ -26,11 +26,11 @@ function buildPasswordResetHtml({ to, name, resetUrl }) {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Password Reset — TemplateHub</title>
+  <title>Password Reset — FrameRaag</title>
 </head>
-<body style="font-family: 'Segoe UI', Arial, sans-serif; background:#FFF9EF; color:#201D38; padding:32px;">
-  <div style="max-width:520px; margin:0 auto; background:#FFFFFF; border:2px solid #201D38; border-radius:16px; padding:28px; box-shadow:4px 4px 0 #201D38;">
-    <h2 style="margin-top:0; color:#6142DB;">TemplateHub Password Reset</h2>
+<body style="font-family: 'Segoe UI', Arial, sans-serif; background:#100E18; color:#F6F3FA; padding:32px;">
+  <div style="max-width:520px; margin:0 auto; background:#181424; border:1px solid rgba(246,243,250,0.16); border-radius:16px; padding:28px;">
+    <h2 style="margin-top:0; color:#FFBA47;">FrameRaag Password Reset</h2>
     <p>Hi ${safeName},</p>
     <p>We received a request to reset the password for <strong>${escapeHtml(to)}</strong>.</p>
     <p style="margin:24px 0;">

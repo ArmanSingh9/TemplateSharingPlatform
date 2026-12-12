@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             template = await api.getTemplateById(templateId);
         }
 
-        document.title = `${template.title} | TemplateHub`;
+        document.title = `${template.title} | FrameRaag`;
         if (breadcrumb) breadcrumb.textContent = template.title;
 
         // Record in localStorage for Recently Viewed Designs on homepage
