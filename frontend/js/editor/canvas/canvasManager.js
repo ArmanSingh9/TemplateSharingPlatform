@@ -17,6 +17,20 @@ export class CanvasManager {
             selection: true,
         });
 
+        // Guard against Fabric 5.3.0 stylesToArray TypeError on Textbox objects without styles
+        if (window.fabric.util?.stylesToArray && !window.fabric.util.__thPatchedStylesToArray) {
+            const origStylesToArray = window.fabric.util.stylesToArray;
+            window.fabric.util.stylesToArray = function (styles, text) {
+                if (!styles || !text || typeof styles !== 'object') return [];
+                try {
+                    return origStylesToArray.call(this, styles, text);
+                } catch {
+                    return [];
+                }
+            };
+            window.fabric.util.__thPatchedStylesToArray = true;
+        }
+
         // Style Fabric selection boundaries & handles
         window.fabric.Object.prototype.set({
             transparentCorners: false,

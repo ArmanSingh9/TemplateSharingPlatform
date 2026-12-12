@@ -13,8 +13,52 @@ import { syncLocalDraftToCloud, isSignedIn } from './storage/cloudSync.js';
 import api from '../shared/api.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
+    const stageEl = document.getElementById('canvasStage');
+    const titleInput = document.getElementById('designTitleInput');
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+    const zoomPctLabel = document.getElementById('zoomPctLabel');
+    const saveStatusText = document.getElementById('saveStatusText');
+    const conflictModal = document.getElementById('conflictModal');
+
+    const actionButtonIds = ['saveToCloudBtn', 'saveBtn', 'checkDesignBtn', 'downloadBtn'];
+    const setEditorActionsEnabled = (enabled) => {
+        actionButtonIds.forEach((id) => {
+            const btn = document.getElementById(id);
+            if (btn) btn.disabled = !enabled;
+        });
+    };
+
+    const setSaveStatus = (text, isError = false) => {
+        if (!saveStatusText) return;
+        saveStatusText.textContent = text;
+        saveStatusText.style.color = isError ? 'var(--color-coral)' : 'var(--text-muted)';
+    };
+
+    const showLoadError = (message) => {
+        setEditorActionsEnabled(false);
+        setSaveStatus('Load failed', true);
+        if (stageEl) {
+            stageEl.innerHTML = `
+                <div role="alert" style="max-width:440px;margin:auto;padding:24px;background:var(--bg-surface,#fff);color:var(--text-primary,#20242B);border:2.5px solid var(--border-ink,#20242B);border-radius:16px;box-shadow:6px 6px 0 var(--border-ink,#20242B);text-align:center;">
+                  <h2 style="font-family:var(--font-display);font-size:1.2rem;font-weight:800;margin:0 0 8px;">Editor could not load</h2>
+                  <p style="font-size:0.9rem;color:var(--text-secondary,#434954);margin:0 0 18px;">${message}</p>
+                  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                    <button type="button" id="editorRetryBtn" class="ed-btn ed-btn-primary">Retry</button>
+                    <a href="/explore.html" class="ed-btn">Back to templates</a>
+                  </div>
+                </div>
+            `;
+            document.getElementById('editorRetryBtn')?.addEventListener('click', () => window.location.reload());
+        }
+        window.showToast?.(message, 'error');
+    };
+
+    setEditorActionsEnabled(false);
+    setSaveStatus('Loading...');
+
     if (!window.fabric) {
-        window.showToast?.('Canvas library failed to load. Check your connection.', 'error');
+        showLoadError('Canvas library failed to load. Please retry or return to templates.');
         return;
     }
 
@@ -30,14 +74,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.history.replaceState({}, '', url);
     }
 
-    const stageEl = document.getElementById('canvasStage');
-    const titleInput = document.getElementById('designTitleInput');
-    const undoBtn = document.getElementById('undoBtn');
-    const redoBtn = document.getElementById('redoBtn');
-    const zoomPctLabel = document.getElementById('zoomPctLabel');
-    const saveStatusText = document.getElementById('saveStatusText');
-    const conflictModal = document.getElementById('conflictModal');
-
     let history;
     let layers;
     let guides;
@@ -45,14 +81,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     let toolbar;
     let currentRevision = null;
     let autosaveTimer = null;
-
-    const setSaveStatus = (text, isError = false) => {
-        if (!saveStatusText) return;
-        saveStatusText.textContent = text;
-        saveStatusText.style.color = isError ? 'var(--color-coral)' : 'var(--text-muted)';
-    };
+    let editorReady = false;
 
     const performSave = async ({ forceOverwrite = false } = {}) => {
+        if (!editorReady) {
+            return false;
+        }
         setSaveStatus('Saving...');
         try {
             const rec = await saveProjectToDevice(cm, titleInput?.value, projectId, pageManager, {
@@ -76,6 +110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const scheduleAutosave = () => {
+        if (!editorReady) return;
         clearTimeout(autosaveTimer);
         autosaveTimer = setTimeout(() => {
             performSave();
@@ -106,6 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const cm = new CanvasManager('editorCanvas', stageEl, () => {
+        if (!editorReady) return;
         history?.pushState();
         layers?.render();
         scheduleAutosave();
@@ -235,7 +271,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!activePage.canvasJSON?.background) {
                 document.getElementById('canvasFrame')?.classList.add('transparent-bg');
             }
-            await ensureFontsReadyForCanvas(cm.canvas);
             cm.canvas.getObjects().forEach((obj) => {
                 if (obj.locked) applyObjectLockState(obj, true);
                 if (obj.type === 'image' && obj.photoAdjustments) {
@@ -251,7 +286,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const z = cm.fitToScreen();
             if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(z * 100)}%`;
             guides.updateAll();
+            editorReady = true;
+            setEditorActionsEnabled(true);
             setSaveStatus('Saved on this device');
+            // Load web fonts without blocking initial canvas render (works offline/CDN-blocked)
+            Promise.race([
+                ensureFontsReadyForCanvas(cm.canvas),
+                new Promise((r) => setTimeout(r, 2000)),
+            ]).then(() => cm.canvas.requestRenderAll());
         });
     } else if (templateId) {
         const tpl = getStarterTemplateById(templateId);
@@ -266,24 +308,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             pageManager.initFromPages(pages, activePageIndex);
             cm.setDimensions(tpl.width, tpl.height);
             cm.canvas.loadFromJSON(pages[0].canvasJSON, async () => {
-                await ensureFontsReadyForCanvas(cm.canvas);
-                cm.canvas.requestRenderAll();
-                pageManager.syncCurrentPageSnapshot(true);
-                pageManager.renderStrip();
-                await performSave({ forceOverwrite: true });
-                history.pushState();
-                layers.render();
-                toolbar.updateDimsLabel();
-                const z = cm.fitToScreen();
-                if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(z * 100)}%`;
-                guides.updateAll();
+                try {
+                    cm.canvas.requestRenderAll();
+                    pageManager.syncCurrentPageSnapshot(true);
+                    pageManager.renderStrip();
+                    history.pushState();
+                    layers.render();
+                    toolbar.updateDimsLabel();
+                    const z = cm.fitToScreen();
+                    if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(z * 100)}%`;
+                    guides.updateAll();
+                    editorReady = true;
+                    setEditorActionsEnabled(true);
+                    await performSave({ forceOverwrite: true });
+                    Promise.race([
+                        ensureFontsReadyForCanvas(cm.canvas),
+                        new Promise((r) => setTimeout(r, 2000)),
+                    ]).then(() => cm.canvas.requestRenderAll());
+                } catch (err) {
+                    console.error('EDITOR_TPL_INIT_ERR:', (err && err.stack) || err);
+                    showLoadError(`Could not finish loading template: ${err.message}`);
+                }
             });
+        } else {
+            showLoadError(`Template "${templateId}" could not be found. It may have been moved or removed.`);
+            return;
         }
     } else {
         pageManager.renderStrip();
         history.pushState();
         layers.render();
         toolbar.updateDimsLabel();
+        editorReady = true;
+        setEditorActionsEnabled(true);
         setSaveStatus('Unsaved draft');
     }
 
