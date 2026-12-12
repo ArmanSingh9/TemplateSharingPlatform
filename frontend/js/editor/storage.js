@@ -22,6 +22,23 @@ export function saveProject(canvasManager, title, projectId = null) {
     return payload;
 }
 
+export function saveProjectPayload({ id = null, title = 'Untitled Design', width = 1200, height = 800, canvasJSON }) {
+    const payload = {
+        id,
+        title: (title || 'Untitled Design').trim() || 'Untitled Design',
+        width,
+        height,
+        updatedAt: new Date().toISOString(),
+        canvasJSON,
+    };
+    const serialized = JSON.stringify(payload);
+    if (id) {
+        localStorage.setItem(`${PROJECT_PREFIX}${id}`, serialized);
+    }
+    localStorage.setItem(STORAGE_KEY, serialized);
+    return payload;
+}
+
 export function loadProject(projectId = null) {
     try {
         const key = projectId ? `${PROJECT_PREFIX}${projectId}` : STORAGE_KEY;

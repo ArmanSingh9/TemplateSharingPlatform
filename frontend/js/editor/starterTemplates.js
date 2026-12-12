@@ -45,6 +45,14 @@ export const STARTER_TEMPLATES = [
         averageRating: 4.9,
         ratingsCount: 18,
         createdAt: '2026-12-01T10:00:00.000Z',
+        quickEditFields: [
+            { key: 'shopName', label: 'Shop Name', type: 'text', layerName: 'Shop Name', maxFontSize: 24, minFontSize: 14 },
+            { key: 'services', label: 'Services', type: 'textarea', layerName: 'Services List', maxFontSize: 28, minFontSize: 16 },
+            { key: 'prices', label: 'Prices', type: 'textarea', layerName: 'Service Prices', maxFontSize: 28, minFontSize: 16 },
+            { key: 'phone', label: 'Phone', type: 'text', layerName: 'Phone Number', maxFontSize: 34, minFontSize: 18 },
+            { key: 'photo', label: 'Shop / Service Photo', type: 'image', layerName: 'Shop Photo', insertBox: { left: 530, top: 68, width: 190, height: 150 } },
+            { key: 'themeColor', label: 'Theme Colour', type: 'color', targetLayers: ['Top Header Block', 'Service Prices', 'Services Heading'], defaultValue: '#6142DB' },
+        ],
         canvasJSON: {
             version: '5.3.1',
             background: '#FFF9EF',
@@ -158,6 +166,12 @@ export const STARTER_TEMPLATES = [
         averageRating: 4.8,
         ratingsCount: 14,
         createdAt: '2026-12-03T12:00:00.000Z',
+        quickEditFields: [
+            { key: 'name', label: 'Name', type: 'text', layerName: 'Celebrant Name', maxFontSize: 64, minFontSize: 26 },
+            { key: 'date', label: 'Date & Time', type: 'textarea', layerName: 'Event Date & Time', maxFontSize: 32, minFontSize: 18 },
+            { key: 'venue', label: 'Venue', type: 'textarea', layerName: 'Event Venue', maxFontSize: 28, minFontSize: 16 },
+            { key: 'photo', label: 'Photo', type: 'image', layerName: 'Celebrant Photo', insertBox: { left: 375, top: 312, width: 150, height: 150 } },
+        ],
         canvasJSON: {
             version: '5.3.1',
             background: '#FFF9EF',
@@ -256,6 +270,11 @@ export const STARTER_TEMPLATES = [
         averageRating: 5.0,
         ratingsCount: 27,
         createdAt: '2026-12-05T15:30:00.000Z',
+        quickEditFields: [
+            { key: 'title', label: 'Stream Title', type: 'textarea', layerName: 'Stream Title', maxFontSize: 92, minFontSize: 40 },
+            { key: 'subtitle', label: 'Subtitle', type: 'text', layerName: 'Stream Subtitle', maxFontSize: 28, minFontSize: 16 },
+            { key: 'photo', label: 'Gameplay Photo', type: 'image', layerName: 'Gameplay Screenshot (Replaceable)' },
+        ],
         canvasJSON: {
             version: '5.3.1',
             background: '#161329',
@@ -329,30 +348,104 @@ export function getStarterTemplateById(id) {
 export async function generateStarterPreview(template) {
     if (!template || !template.canvasJSON) return '';
     if (previewCache.has(template._id)) return previewCache.get(template._id);
-    if (typeof window === 'undefined' || !window.fabric) return '';
+    const dataUrl = await renderCanvasJSONToDataUrl(template.canvasJSON, template.width, template.height, 480);
+    if (dataUrl) previewCache.set(template._id, dataUrl);
+    return dataUrl;
+}
 
-    const targetW = 480;
-    const scale = targetW / (template.width || 800);
-    const targetH = Math.round((template.height || 600) * scale);
+export async function renderCanvasJSONToDataUrl(canvasJSON, logicalW = 800, logicalH = 600, targetWidth = 480) {
+    if (!canvasJSON || typeof window === 'undefined' || !window.fabric) return '';
+    const scale = targetWidth / (logicalW || 800);
+    const targetH = Math.round((logicalH || 600) * scale);
 
     const el = document.createElement('canvas');
-    el.width = targetW;
+    el.width = targetWidth;
     el.height = targetH;
     const staticCanvas = new window.fabric.StaticCanvas(el, {
-        width: targetW,
+        width: targetWidth,
         height: targetH,
     });
 
     await new Promise((resolve) => {
-        staticCanvas.loadFromJSON(template.canvasJSON, () => {
+        staticCanvas.loadFromJSON(canvasJSON, () => {
             staticCanvas.setZoom(scale);
             staticCanvas.renderAll();
             resolve();
         });
     });
 
-    const dataUrl = staticCanvas.toDataURL({ format: 'png', quality: 0.92 });
+    const dataUrl = staticCanvas.toDataURL({ format: 'png', quality: 0.94 });
     staticCanvas.dispose();
-    previewCache.set(template._id, dataUrl);
     return dataUrl;
+}
+
+function fitFontSizeForText(text, boxWidth, maxSize, minSize, lineCountCap = 4) {
+    const str = String(text || '');
+    const lines = str.split('\n');
+    const longest = Math.max(1, ...lines.map((l) => l.length));
+    // Approximate average character width (~0.56 * fontSize) and adjust for multiline length
+    const widthFit = Math.floor((boxWidth * 1.45) / Math.max(8, longest * 0.58));
+    const linePenalty = lines.length > lineCountCap ? Math.max(0.7, lineCountCap / lines.length) : 1;
+    const computed = Math.round(Math.min(maxSize, widthFit) * linePenalty);
+    return Math.max(minSize, Math.min(maxSize, computed));
+}
+
+export function applyQuickEditsToCanvasJSON(template, values = {}) {
+    const cloned = JSON.parse(JSON.stringify(template.canvasJSON));
+    const fields = template.quickEditFields || [];
+
+    for (const field of fields) {
+        const val = values[field.key];
+        if (val === undefined || val === null || val === '') continue;
+
+        if (field.type === 'color' && Array.isArray(field.targetLayers)) {
+            cloned.objects.forEach((obj) => {
+                if (field.targetLayers.includes(obj.layerName)) {
+                    obj.fill = val;
+                }
+            });
+            continue;
+        }
+
+        if (field.type === 'image') {
+            const existing = cloned.objects.find((o) => o.layerName === field.layerName && o.type === 'image');
+            if (existing) {
+                existing.src = val;
+            } else if (field.insertBox) {
+                cloned.objects.push({
+                    type: 'image',
+                    layerName: field.layerName,
+                    left: field.insertBox.left,
+                    top: field.insertBox.top,
+                    width: field.insertBox.width,
+                    height: field.insertBox.height,
+                    scaleX: 1,
+                    scaleY: 1,
+                    src: val,
+                });
+            }
+            continue;
+        }
+
+        const targetObj = cloned.objects.find((o) => o.layerName === field.layerName);
+        if (targetObj) {
+            targetObj.text = String(val);
+            if (field.maxFontSize && field.minFontSize) {
+                targetObj.fontSize = fitFontSizeForText(
+                    val,
+                    targetObj.width || 400,
+                    field.maxFontSize,
+                    field.minFontSize
+                );
+            }
+            // Ensure Hindi (Devanagari) / Punjabi (Gurmukhi) render with a Unicode-capable font
+            if (/[\u0900-\u097F]/.test(val) && !String(targetObj.fontFamily || '').includes('Devanagari')) {
+                targetObj.fontFamily = 'Noto Sans Devanagari';
+            } else if (/[\u0A00-\u0A7F]/.test(val) && !String(targetObj.fontFamily || '').includes('Gurmukhi')) {
+                targetObj.fontFamily = 'Noto Sans Gurmukhi';
+            }
+        }
+    }
+
+    return cloned;
 }

@@ -1,6 +1,12 @@
 import api from './api.js';
-import { getStarterTemplateById, generateStarterPreview } from './editor/starterTemplates.js';
-import { generateProjectId } from './editor/storage.js';
+import {
+    getStarterTemplateById,
+    generateStarterPreview,
+    applyQuickEditsToCanvasJSON,
+    renderCanvasJSONToDataUrl,
+} from './editor/starterTemplates.js';
+import { generateProjectId, saveProjectPayload } from './editor/storage.js';
+import { loadFont } from './editor/fonts.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('detailContainer');
@@ -125,6 +131,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 <!-- Actions -->
                 <div class="detail-actions">
+                    ${template.quickEditFields ? `
+                    <button id="quickEditToggleBtn" class="btn-primary btn-bouncy" style="background:var(--color-yellow); color:var(--color-ink);">
+                        <i class="ph-bold ph-lightning"></i> Quick Edit
+                    </button>` : ''}
                     ${template.canvasJSON ? `
                     <button id="useTemplateBtn" class="btn-primary btn-bouncy">
                         <i class="ph-bold ph-paint-brush"></i> Use Template
@@ -136,8 +146,143 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <i class="ph-bold ph-share-network"></i> Share Template
                     </button>
                 </div>
+
+                <!-- QUICK EDIT FORM (for starter templates with declared fields) -->
+                <div id="quickEditPanel" class="quick-edit-card" style="display:none;"></div>
             </div>
         `;
+
+        // Quick Edit interactive form
+        const qeToggle = document.getElementById('quickEditToggleBtn');
+        const qePanel = document.getElementById('quickEditPanel');
+        if (qeToggle && qePanel && template.quickEditFields) {
+            const formValues = {};
+            template.quickEditFields.forEach((f) => {
+                if (f.type === 'color') {
+                    formValues[f.key] = f.defaultValue || '#6142DB';
+                } else if (f.type !== 'image') {
+                    const obj = template.canvasJSON.objects.find((o) => o.layerName === f.layerName);
+                    formValues[f.key] = obj?.text || '';
+                }
+            });
+
+            qePanel.innerHTML = `
+                <div class="quick-edit-header">
+                    <div>
+                        <h3 style="font-family:var(--font-display); font-size:1.1rem; font-weight:800;">Quick Edit</h3>
+                        <p style="font-size:0.8rem; color:var(--text-muted);">Personalize this template in seconds</p>
+                    </div>
+                </div>
+                <div class="quick-edit-fields">
+                    ${template.quickEditFields.map((f) => {
+                        if (f.type === 'textarea') {
+                            return `
+                                <div class="quick-edit-field">
+                                    <label for="qe_${f.key}">${f.label}</label>
+                                    <textarea id="qe_${f.key}" rows="3" data-qe-key="${f.key}">${formValues[f.key] || ''}</textarea>
+                                </div>
+                            `;
+                        }
+                        if (f.type === 'color') {
+                            return `
+                                <div class="quick-edit-field" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                                    <label for="qe_${f.key}" style="margin:0;">${f.label}</label>
+                                    <input type="color" id="qe_${f.key}" value="${formValues[f.key]}" data-qe-key="${f.key}" style="width:48px; height:34px; border:var(--stroke-sm); border-radius:8px; cursor:pointer;">
+                                </div>
+                            `;
+                        }
+                        if (f.type === 'image') {
+                            return `
+                                <div class="quick-edit-field">
+                                    <label for="qe_${f.key}">${f.label}</label>
+                                    <input type="file" id="qe_${f.key}" accept="image/*" data-qe-img="${f.key}" style="font-size:0.84rem;">
+                                </div>
+                            `;
+                        }
+                        return `
+                            <div class="quick-edit-field">
+                                <label for="qe_${f.key}">${f.label}</label>
+                                <input type="text" id="qe_${f.key}" value="${String(formValues[f.key] || '').replace(/"/g, '&quot;')}" data-qe-key="${f.key}">
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                <div class="quick-edit-actions">
+                    <button type="button" id="quickEditOpenEditorBtn" class="btn-primary btn-bouncy">
+                        <i class="ph-bold ph-paint-brush"></i> Open Full Editor
+                    </button>
+                    <button type="button" id="quickEditDownloadBtn" class="btn-outline btn-bouncy">
+                        <i class="ph-bold ph-download-simple"></i> Download PNG
+                    </button>
+                </div>
+            `;
+
+            let debounceTimer = null;
+            const refreshQuickPreview = async () => {
+                const editedJSON = applyQuickEditsToCanvasJSON(template, formValues);
+                const hasHi = Object.values(formValues).some((v) => typeof v === 'string' && /[\u0900-\u097F]/.test(v));
+                const hasPa = Object.values(formValues).some((v) => typeof v === 'string' && /[\u0A00-\u0A7F]/.test(v));
+                if (hasHi) await loadFont('Noto Sans Devanagari');
+                if (hasPa) await loadFont('Noto Sans Gurmukhi');
+
+                const url = await renderCanvasJSONToDataUrl(editedJSON, template.width, template.height, 480);
+                const previewImg = container.querySelector('.detail-preview img');
+                if (previewImg && url) previewImg.src = url;
+            };
+
+            qePanel.querySelectorAll('[data-qe-key]').forEach((el) => {
+                el.addEventListener('input', () => {
+                    formValues[el.getAttribute('data-qe-key')] = el.value;
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(refreshQuickPreview, 120);
+                });
+            });
+
+            qePanel.querySelectorAll('[data-qe-img]').forEach((el) => {
+                el.addEventListener('change', () => {
+                    const file = el.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        formValues[el.getAttribute('data-qe-img')] = ev.target?.result;
+                        refreshQuickPreview();
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+
+            qeToggle.addEventListener('click', () => {
+                const isOpen = qePanel.style.display !== 'none';
+                qePanel.style.display = isOpen ? 'none' : 'block';
+                if (!isOpen) qePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+
+            document.getElementById('quickEditOpenEditorBtn')?.addEventListener('click', () => {
+                const editedJSON = applyQuickEditsToCanvasJSON(template, formValues);
+                const newProjectId = generateProjectId();
+                saveProjectPayload({
+                    id: newProjectId,
+                    title: template.title,
+                    width: template.width,
+                    height: template.height,
+                    canvasJSON: editedJSON,
+                });
+                window.location.href = `/editor.html?template=${encodeURIComponent(templateId)}&project=${encodeURIComponent(newProjectId)}`;
+            });
+
+            document.getElementById('quickEditDownloadBtn')?.addEventListener('click', async () => {
+                const editedJSON = applyQuickEditsToCanvasJSON(template, formValues);
+                const fullUrl = await renderCanvasJSONToDataUrl(editedJSON, template.width, template.height, template.width);
+                if (!fullUrl) return;
+                const a = document.createElement('a');
+                a.href = fullUrl;
+                a.download = `${(template.title || 'design').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.showToast?.('Edited PNG downloaded!', 'success');
+            });
+        }
 
         // Use Template handler (opens a new editable project with its own ID)
         const useBtn = document.getElementById('useTemplateBtn');

@@ -2793,3 +2793,58 @@ button, input, select, textarea {
 @media (max-width: 480px) {
   .gallery-grid.view-masonry { column-count: 1; }
 }
+
+/* Quick Edit Panel on Detail Page (360px+ mobile-first) */
+.quick-edit-card {
+  margin-top: 22px;
+  background: var(--bg-surface);
+  border: var(--stroke-md);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  box-shadow: var(--shadow-offset-md);
+}
+.quick-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.quick-edit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.quick-edit-field label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+.quick-edit-field input[type="text"],
+.quick-edit-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: var(--stroke-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.quick-edit-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 400px) {
+  .detail-layout { padding: 14px 14px 40px; gap: 18px; }
+  .quick-edit-card { padding: 14px; }
+  .quick-edit-actions .btn-primary,
+  .quick-edit-actions .btn-outline { width: 100%; justify-content: center; }
+}
