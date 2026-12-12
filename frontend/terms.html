@@ -8,60 +8,96 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 <body>
-<nav class="main-nav">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- NAVBAR -->
+<nav class="main-nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <div class="nav-logo-icon"><i class="ph-bold ph-squares-four"></i></div>
-      TemplateHub
+    <a href="/" class="nav-logo" aria-label="TemplateHub Home">
+      <div class="nav-logo-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
+          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
+          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+        </svg>
+      </div>
+      <span>TemplateHub</span>
     </a>
+
+    <div class="nav-search">
+      <i class="ph ph-magnifying-glass nav-search-icon" aria-hidden="true"></i>
+      <input type="text" id="navSearchInput" placeholder="Search templates..." aria-label="Search templates" autocomplete="off">
+    </div>
+
     <div class="nav-links" id="navLinks">
       <a href="/" class="nav-link"><i class="ph ph-house"></i> Home</a>
+      <a href="/explore.html?sort=popular" class="nav-link"><i class="ph ph-squares-four"></i> Templates</a>
       <a href="/explore.html" class="nav-link"><i class="ph ph-compass"></i> Explore</a>
-      <a href="/about.html" class="nav-link"><i class="ph ph-info"></i> About</a>
+      <a href="/admin.html" class="nav-link" id="myProjectsNavLink" style="display:none;"><i class="ph ph-folder-open"></i> My Projects</a>
+      <a href="/upload.html" class="nav-link"><i class="ph ph-upload-simple"></i> Upload</a>
     </div>
+
     <div class="nav-actions">
-      <a href="/login.html" class="btn-nav-ghost" id="loginNavBtn">Sign In</a>
-      <a href="/register.html" class="btn-nav-primary" id="signupNavBtn">Sign Up Free</a>
+      <a href="/login.html" class="btn-nav-ghost" id="loginNavBtn">Login</a>
+      <a href="/register.html" class="btn-nav-primary" id="signupNavBtn">Sign Up</a>
+
+      <div class="profile-dropdown" id="profileDropdown" style="display:none;">
+        <button type="button" class="btn-nav-ghost profile-trigger" id="profileDropdownBtn" aria-haspopup="true" aria-expanded="false">
+          <i class="ph ph-user-circle"></i> Profile
+        </button>
+        <div class="profile-menu" id="profileDropdownMenu" role="menu">
+          <a href="/admin.html" role="menuitem"><i class="ph-bold ph-folders"></i> My Projects &amp; Dashboard</a>
+          <a href="/upload.html" role="menuitem"><i class="ph-bold ph-upload-simple"></i> Upload Template</a>
+          <button type="button" onclick="window.logout()" role="menuitem" class="profile-logout-item">
+            <i class="ph-bold ph-sign-out"></i> Sign Out
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </nav>
 
-<div class="page-body">
-  <div style="max-width: 780px; margin: 0 auto; padding: 48px 24px 80px;">
-    <div style="margin-bottom: 40px;">
-      <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(16,185,129,0.1); color:var(--brand-mint); padding:6px 14px; border-radius:999px; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:16px;">Legal</div>
-      <h1 style="font-size:2.5rem; font-weight:900; letter-spacing:-1px; color:var(--brand-dark); margin-bottom:10px;">Terms of Service</h1>
-      <p style="color:var(--brand-gray-500); font-size:0.9rem; font-weight:500;">Last updated: April 2025</p>
+<main id="main-content" class="page-body">
+  <section class="page-hero-band">
+    <div class="page-hero-inner">
+      <div>
+        <div class="page-hero-badge" style="background:var(--color-mint);"><i class="ph-bold ph-scales"></i> Legal</div>
+        <h1 class="page-hero-title">Terms of Service</h1>
+        <p class="page-hero-sub">Last updated: April 2025 — Guidelines for using and sharing templates on TemplateHub.</p>
+      </div>
     </div>
+  </section>
 
-    <div style="display:flex; flex-direction:column; gap:36px;">
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">1. Acceptance Of Terms</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">By accessing or using TemplateHub, you agree to be bound by these Terms of Service. If you disagree with any part, you may not access our platform.</p>
+  <div class="legal-shell">
+    <div class="legal-card">
+      <section class="legal-section">
+        <h2>1. Acceptance of Terms</h2>
+        <p>By accessing or using TemplateHub, you agree to be bound by these Terms of Service. If you disagree with any part, you may not access our platform.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">2. Use of Content</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">Templates available on TemplateHub are provided for personal and commercial use unless otherwise specified by the individual creator. You may not resell or redistribute templates as your own work without explicit written permission.</p>
+      <section class="legal-section">
+        <h2>2. Use of Content</h2>
+        <p>Templates available on TemplateHub are provided for personal and commercial use unless otherwise specified by the individual creator. You may not resell or redistribute templates as your own work without explicit written permission.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">3. User Content</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">By uploading content to TemplateHub, you grant us a worldwide, non-exclusive license to use, display, and distribute your content on the platform. You confirm that you have the rights to upload the content and that it does not infringe on any third-party rights.</p>
+      <section class="legal-section">
+        <h2>3. User Content</h2>
+        <p>By uploading content to TemplateHub, you grant us a worldwide, non-exclusive license to use, display, and distribute your content on the platform. You confirm that you have the rights to upload the content and that it does not infringe on any third-party rights.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">4. Account Responsibilities</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">You are responsible for maintaining the security of your account. You must notify us immediately of any unauthorized use. We are not liable for any losses resulting from unauthorized account access.</p>
+      <section class="legal-section">
+        <h2>4. Account Responsibilities</h2>
+        <p>You are responsible for maintaining the security of your account. You must notify us immediately of any unauthorized use. We are not liable for any losses resulting from unauthorized account access.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">5. Prohibited Content</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">You may not upload content that is illegal, harmful, abusive, threatening, defamatory, or that infringes on intellectual property rights. We reserve the right to remove any content that violates these terms.</p>
+      <section class="legal-section">
+        <h2>5. Prohibited Content</h2>
+        <p>You may not upload content that is illegal, harmful, abusive, threatening, defamatory, or that infringes on intellectual property rights. We reserve the right to remove any content that violates these terms.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">6. Limitation of Liability</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">TemplateHub is provided "as is" without warranties of any kind. We shall not be liable for any indirect, incidental, or consequential damages arising from your use of our platform.</p>
+      <section class="legal-section">
+        <h2>6. Limitation of Liability</h2>
+        <p>TemplateHub is provided "as is" without warranties of any kind. We shall not be liable for any indirect, incidental, or consequential damages arising from your use of our platform.</p>
       </section>
     </div>
   </div>
-</div>
+</main>
 
 <script src="/js/main.js"></script>
 <script src="/js/footer-loader.js"></script>

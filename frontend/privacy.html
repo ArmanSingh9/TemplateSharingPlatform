@@ -8,61 +8,96 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 <body>
-<nav class="main-nav">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- NAVBAR -->
+<nav class="main-nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <div class="nav-logo-icon"><i class="ph-bold ph-squares-four"></i></div>
-      TemplateHub
+    <a href="/" class="nav-logo" aria-label="TemplateHub Home">
+      <div class="nav-logo-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
+          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
+          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+        </svg>
+      </div>
+      <span>TemplateHub</span>
     </a>
+
+    <div class="nav-search">
+      <i class="ph ph-magnifying-glass nav-search-icon" aria-hidden="true"></i>
+      <input type="text" id="navSearchInput" placeholder="Search templates..." aria-label="Search templates" autocomplete="off">
+    </div>
+
     <div class="nav-links" id="navLinks">
       <a href="/" class="nav-link"><i class="ph ph-house"></i> Home</a>
+      <a href="/explore.html?sort=popular" class="nav-link"><i class="ph ph-squares-four"></i> Templates</a>
       <a href="/explore.html" class="nav-link"><i class="ph ph-compass"></i> Explore</a>
-      <a href="/about.html" class="nav-link"><i class="ph ph-info"></i> About</a>
+      <a href="/admin.html" class="nav-link" id="myProjectsNavLink" style="display:none;"><i class="ph ph-folder-open"></i> My Projects</a>
+      <a href="/upload.html" class="nav-link"><i class="ph ph-upload-simple"></i> Upload</a>
     </div>
+
     <div class="nav-actions">
-      <a href="/login.html" class="btn-nav-ghost" id="loginNavBtn">Sign In</a>
-      <a href="/register.html" class="btn-nav-primary" id="signupNavBtn">Sign Up Free</a>
+      <a href="/login.html" class="btn-nav-ghost" id="loginNavBtn">Login</a>
+      <a href="/register.html" class="btn-nav-primary" id="signupNavBtn">Sign Up</a>
+
+      <div class="profile-dropdown" id="profileDropdown" style="display:none;">
+        <button type="button" class="btn-nav-ghost profile-trigger" id="profileDropdownBtn" aria-haspopup="true" aria-expanded="false">
+          <i class="ph ph-user-circle"></i> Profile
+        </button>
+        <div class="profile-menu" id="profileDropdownMenu" role="menu">
+          <a href="/admin.html" role="menuitem"><i class="ph-bold ph-folders"></i> My Projects &amp; Dashboard</a>
+          <a href="/upload.html" role="menuitem"><i class="ph-bold ph-upload-simple"></i> Upload Template</a>
+          <button type="button" onclick="window.logout()" role="menuitem" class="profile-logout-item">
+            <i class="ph-bold ph-sign-out"></i> Sign Out
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </nav>
 
-<div class="page-body">
-  <div style="max-width: 780px; margin: 0 auto; padding: 48px 24px 80px;">
-    <div style="margin-bottom: 40px;">
-      <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(139,92,246,0.1); color:var(--brand-purple); padding:6px 14px; border-radius:999px; font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:16px;">Legal</div>
-      <h1 style="font-size:2.5rem; font-weight:900; letter-spacing:-1px; color:var(--brand-dark); margin-bottom:10px;">Privacy Policy</h1>
-      <p style="color:var(--brand-gray-500); font-size:0.9rem; font-weight:500;">Last updated: April 2025</p>
+<main id="main-content" class="page-body">
+  <section class="page-hero-band">
+    <div class="page-hero-inner">
+      <div>
+        <div class="page-hero-badge" style="background:var(--color-sky);"><i class="ph-bold ph-shield-check"></i> Legal</div>
+        <h1 class="page-hero-title">Privacy Policy</h1>
+        <p class="page-hero-sub">Last updated: April 2025 — How we collect, use, and protect your data on TemplateHub.</p>
+      </div>
     </div>
+  </section>
 
-    <div style="display:flex; flex-direction:column; gap:36px;">
-      <!-- Section helper reuse via class -->
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">1. Information We Collect</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">We collect information you provide directly to us, such as when you create an account, upload a template, or contact us. This includes your name, email address, and any content you upload. We also automatically collect certain usage data like pages visited, download counts, and device information via standard server logs.</p>
+  <div class="legal-shell">
+    <div class="legal-card">
+      <section class="legal-section">
+        <h2>1. Information We Collect</h2>
+        <p>We collect information you provide directly to us, such as when you create an account, upload a template, or contact us. This includes your name, email address, and any content you upload. We also automatically collect certain usage data like pages visited, download counts, and device information via standard server logs.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">2. How We Use Your Information</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">We use the information we collect to: provide, maintain, and improve our platform; process transactions; send you technical notices; respond to your comments and questions; and analyze trends to better understand how users use our platform. We will not sell your personal data to third parties.</p>
+      <section class="legal-section">
+        <h2>2. How We Use Your Information</h2>
+        <p>We use the information we collect to provide, maintain, and improve our platform; process requests; send you technical notices; respond to your comments and questions; and analyze trends to better understand how users use our platform. We will not sell your personal data to third parties.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">3. Cookies</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">We use cookies and similar tracking technologies to track activity on our platform and to hold certain information (such as your login session). You can instruct your browser to refuse all cookies or to indicate when a cookie is being sent. If you do not accept cookies, you may not be able to use some portions of our platform.</p>
+      <section class="legal-section">
+        <h2>3. Cookies</h2>
+        <p>We use cookies and similar tracking technologies to track activity on our platform and to hold certain information (such as your login session). You can instruct your browser to refuse all cookies or to indicate when a cookie is being sent.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">4. Data Security</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">We implement industry-standard security measures to protect your personal information, including encrypted passwords (bcrypt), JWT-based authentication, and HTTPS for all communication. However, no method of transmission over the Internet is 100% secure.</p>
+      <section class="legal-section">
+        <h2>4. Data Security</h2>
+        <p>We implement industry-standard security measures to protect your personal information, including encrypted passwords (bcrypt), JWT-based authentication, and HTTPS for all communication. However, no method of transmission over the Internet is 100% secure.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">5. Your Rights</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">You have the right to access, update, or delete your personal information at any time through your account dashboard. You may also contact us at any time to request data deletion or export. EU/EEA users have additional rights under GDPR.</p>
+      <section class="legal-section">
+        <h2>5. Your Rights</h2>
+        <p>You have the right to access, update, or delete your personal information at any time through your account dashboard. You may also contact us at any time to request data deletion or export. EU/EEA users have additional rights under GDPR.</p>
       </section>
-      <section>
-        <h2 style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); margin-bottom:10px;">6. Contact Us</h2>
-        <p style="color:var(--brand-gray-600, #4B5563); font-size:0.9rem; line-height:1.8; font-weight:500;">If you have any questions about this Privacy Policy, please contact us via our <a href="/feedback.html" style="color:var(--brand-purple); font-weight:700;">Feedback page</a>.</p>
+      <section class="legal-section">
+        <h2>6. Contact Us</h2>
+        <p>If you have any questions about this Privacy Policy, please contact us via our <a href="/feedback.html" style="color:var(--color-violet); font-weight:700; text-decoration:underline;">Feedback page</a>.</p>
       </section>
     </div>
   </div>
-</div>
+</main>
 
 <script src="/js/main.js"></script>
 <script src="/js/footer-loader.js"></script>

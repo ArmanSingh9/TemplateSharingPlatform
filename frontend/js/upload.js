@@ -32,6 +32,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         dz.addEventListener('click', () => input.click());
+        dz.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                input.click();
+            }
+        });
         input.addEventListener('change', () => {
             if(input.files.length) {
                 txtEle.innerText = "Selected: " + input.files[0].name;

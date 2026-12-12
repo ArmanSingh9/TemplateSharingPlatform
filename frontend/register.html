@@ -7,15 +7,26 @@
     <link rel="stylesheet" href="/css/style.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
 <body>
-<div class="auth-wrapper">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<main id="main-content" class="auth-wrapper">
   <div style="width:100%; max-width:440px;">
-    <a href="/" style="display:flex; align-items:center; gap:10px; justify-content:center; margin-bottom:32px; text-decoration:none;">
-      <div class="nav-logo-icon"><i class="ph-bold ph-squares-four"></i></div>
-      <span style="font-size:1.2rem; font-weight:800; color:var(--brand-dark); font-family:'Plus Jakarta Sans',sans-serif;">TemplateHub</span>
+    <a href="/" class="auth-brand-link" aria-label="TemplateHub Home">
+      <div class="nav-logo-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
+          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
+          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
+          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+        </svg>
+      </div>
+      <span class="auth-brand-text">TemplateHub</span>
     </a>
 
     <div class="auth-card">
+      <div class="auth-icon-badge" style="background:var(--color-mint);" aria-hidden="true"><i class="ph-bold ph-sparkle"></i></div>
       <h1>Create your account</h1>
       <p class="auth-sub">Join thousands of creators sharing templates</p>
 
@@ -40,16 +51,16 @@
 
       <form id="registerForm">
         <div class="input-group">
-          <label>Full Name</label>
-          <input type="text" class="auth-input" name="name" placeholder="John Doe" required>
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" class="auth-input" name="name" placeholder="John Doe" required autocomplete="name">
         </div>
         <div class="input-group">
-          <label>Email Address</label>
-          <input type="email" class="auth-input" name="email" placeholder="hello@example.com" required>
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" class="auth-input" name="email" placeholder="hello@example.com" required autocomplete="email">
         </div>
         <div class="input-group">
-          <label>Password</label>
-          <input type="password" class="auth-input" name="password" placeholder="Min. 6 characters" required minlength="6">
+          <label for="regPassword">Password</label>
+          <input type="password" id="regPassword" class="auth-input" name="password" placeholder="Min. 6 characters" required minlength="6" autocomplete="new-password">
         </div>
         <button type="submit" class="auth-btn btn-bouncy" id="registerBtn">Create Free Account</button>
       </form>
@@ -59,7 +70,7 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 <script src="/js/main.js"></script>
 <script type="module" src="/js/auth.js"></script>
 </body>
