@@ -353,9 +353,13 @@ function initMobileMenu() {
             <a href="/feedback.html" class="nav-link"><i class="ph ph-chat-centered-text"></i> Feedback</a>
             <a href="/admin.html" class="nav-link"><i class="ph ph-user-circle"></i> Profile</a>
         </nav>
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border:var(--stroke-sm); border-radius:12px; background:var(--bg-canvas); margin-bottom:18px;">
-            <span style="font-weight:700; font-size:0.86rem;">Dark Mode</span>
-            <button type="button" id="mobileDarkToggle" class="btn-nav-ghost" style="padding:6px 12px; cursor:pointer;">Toggle</button>
+        <div class="theme-drawer-row" style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border:var(--stroke-sm); border-radius:12px; background:var(--bg-canvas); margin-bottom:18px; gap:8px;">
+            <span style="font-weight:700; font-size:0.86rem;">Theme</span>
+            <div class="theme-segmented" role="group" aria-label="Theme mode">
+                <button type="button" class="theme-seg-btn" data-theme-opt="system">System</button>
+                <button type="button" class="theme-seg-btn" data-theme-opt="light">Light</button>
+                <button type="button" class="theme-seg-btn" data-theme-opt="dark">Dark</button>
+            </div>
         </div>
         <div style="display:flex; flex-direction:column; gap:10px; padding-top:18px; border-top:var(--stroke-sm);">
             ${authFooterHtml}
@@ -385,13 +389,11 @@ function initMobileMenu() {
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && drawer.style.display === 'block') closeDrawer();
     });
-    const mobileDark = panel.querySelector('#mobileDarkToggle');
-    if (mobileDark) {
-        mobileDark.onclick = () => {
-            const desktopBtn = document.getElementById('darkModeBtn');
-            if (desktopBtn) desktopBtn.click();
-        };
-    }
+    panel.querySelectorAll('[data-theme-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            window.setThemeMode?.(btn.getAttribute('data-theme-opt'));
+        });
+    });
 
     // Show hamburger on mobile
     const styleTag = document.createElement('style');
@@ -539,45 +541,73 @@ function initPasswordToggles() {
 }
 
 // ═══════════════════════════
-//  DARK MODE TOGGLE
+//  THEME CONTROL (SYSTEM | LIGHT | DARK)
 // ═══════════════════════════
 function initDarkMode() {
-    // Default to Midnight Ink dark mode unless user explicitly chose light mode
-    const savedPref = localStorage.getItem('darkMode');
-    const initialTheme = savedPref === 'false' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', initialTheme);
-
-    const nav = document.querySelector('.nav-inner');
-    if (!nav) return;
-
-    const btn = document.createElement('button');
-    btn.id = 'darkModeBtn';
-    btn.setAttribute('aria-label', 'Toggle light and dark mode');
-    const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
-    btn.innerHTML = isDark() ? '<i class="ph-bold ph-sun"></i>' : '<i class="ph-bold ph-moon"></i>';
-    btn.style.cssText = `
-        width: 34px;
-        height: 34px;
-        border: 1px solid var(--border-subtle, rgba(246, 243, 250, 0.16));
-        border-radius: 8px;
-        background: var(--bg-surface-alt, transparent);
-        cursor: pointer;
-        color: var(--text-primary, #F6F3FA);
-        font-size: 1.1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.15s;
-        flex-shrink: 0;
-    `;
-
-    btn.onclick = () => {
-        const nextDark = !isDark();
-        document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
-        localStorage.setItem('darkMode', String(nextDark));
-        btn.innerHTML = nextDark ? '<i class="ph-bold ph-sun"></i>' : '<i class="ph-bold ph-moon"></i>';
+    const KEY = 'frameraag_theme';
+    const resolveTheme = (mode) => {
+        if (mode === 'light' || mode === 'dark') return mode;
+        return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     };
 
-    const actions = nav.querySelector('.nav-actions');
-    if (actions) actions.insertBefore(btn, actions.firstChild);
+    const syncControls = (mode) => {
+        document.querySelectorAll('[data-theme-opt]').forEach((b) => {
+            const active = b.getAttribute('data-theme-opt') === mode;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', String(active));
+        });
+    };
+
+    window.setThemeMode = (mode) => {
+        const nextMode = (mode === 'light' || mode === 'dark' || mode === 'system') ? mode : 'system';
+        try { localStorage.setItem(KEY, nextMode); } catch {}
+        const resolved = resolveTheme(nextMode);
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.setAttribute('data-theme-mode', nextMode);
+        syncControls(nextMode);
+    };
+
+    const initialMode = (() => {
+        try {
+            const s = localStorage.getItem(KEY);
+            return (s === 'light' || s === 'dark' || s === 'system') ? s : 'system';
+        } catch { return 'system'; }
+    })();
+    window.setThemeMode(initialMode);
+
+    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+        const curMode = document.documentElement.getAttribute('data-theme-mode') || 'system';
+        if (curMode === 'system') {
+            document.documentElement.setAttribute('data-theme', resolveTheme('system'));
+        }
+    });
+
+    const buildSegmented = (id) => {
+        const wrap = document.createElement('div');
+        wrap.id = id;
+        wrap.className = 'theme-segmented';
+        wrap.setAttribute('role', 'group');
+        wrap.setAttribute('aria-label', 'Color theme');
+        wrap.innerHTML = `
+            <button type="button" class="theme-seg-btn" data-theme-opt="system" title="Match system theme">System</button>
+            <button type="button" class="theme-seg-btn" data-theme-opt="light" title="Light mode">Light</button>
+            <button type="button" class="theme-seg-btn" data-theme-opt="dark" title="Dark mode">Dark</button>
+        `;
+        wrap.querySelectorAll('[data-theme-opt]').forEach((b) => {
+            b.addEventListener('click', () => window.setThemeMode(b.getAttribute('data-theme-opt')));
+        });
+        return wrap;
+    };
+
+    const actions = document.querySelector('.nav-inner .nav-actions');
+    if (actions && !document.getElementById('themeControlNav')) {
+        actions.insertBefore(buildSegmented('themeControlNav'), actions.firstChild);
+    }
+
+    const edRight = document.querySelector('.ed-topbar-right');
+    if (edRight && !document.getElementById('themeControlEditor')) {
+        edRight.insertBefore(buildSegmented('themeControlEditor'), edRight.firstChild);
+    }
+
+    syncControls(initialMode);
 }

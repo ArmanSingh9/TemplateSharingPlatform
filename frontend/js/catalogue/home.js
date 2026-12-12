@@ -1,6 +1,7 @@
 import api from '../shared/api.js';
 
 function initHeroTemplateSwitcher() {
+    const bar = document.querySelector('.lens-switcher-bar');
     const buttons = document.querySelectorAll('.lens-switch-btn');
     const lensFrame = document.getElementById('lensHeroFrame');
     const previewImg = document.getElementById('heroLensPreviewImg');
@@ -8,6 +9,31 @@ function initHeroTemplateSwitcher() {
     const dimsEl = document.getElementById('heroLensDims');
     const editBtn = document.getElementById('heroOpenEditorBtn');
     if (!buttons.length || !editBtn) return;
+
+    let indicator = bar?.querySelector('.lens-switch-indicator');
+    if (bar && !indicator) {
+        indicator = document.createElement('span');
+        indicator.className = 'lens-switch-indicator';
+        indicator.setAttribute('aria-hidden', 'true');
+        bar.appendChild(indicator);
+    }
+
+    const moveIndicator = (targetBtn) => {
+        if (!indicator || !targetBtn || !bar) return;
+        const barRect = bar.getBoundingClientRect();
+        const btnRect = targetBtn.getBoundingClientRect();
+        const w = Math.min(34, Math.max(20, btnRect.width * 0.5));
+        const left = btnRect.left - barRect.left + (btnRect.width - w) / 2;
+        indicator.style.width = `${w}px`;
+        indicator.style.transform = `translateX(${left}px)`;
+    };
+
+    const initialActive = bar?.querySelector('.lens-switch-btn.active') || buttons[0];
+    requestAnimationFrame(() => moveIndicator(initialActive));
+    window.addEventListener('resize', () => {
+        const cur = bar?.querySelector('.lens-switch-btn.active');
+        if (cur) moveIndicator(cur);
+    });
 
     buttons.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -17,6 +43,7 @@ function initHeroTemplateSwitcher() {
             });
             btn.classList.add('active');
             btn.setAttribute('aria-selected', 'true');
+            moveIndicator(btn);
 
             const tplId = btn.dataset.tplId;
             const tplTitle = btn.dataset.tplTitle || 'Template';

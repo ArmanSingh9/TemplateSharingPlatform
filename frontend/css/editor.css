@@ -1837,3 +1837,78 @@ body.editor-body {
     padding: 8px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FRAMERAAG DUAL-THEME EDITOR SHELL + NEUTRAL GREY ARTBOARD SURROUND
+   ═══════════════════════════════════════════════════════════════════════════ */
+body.editor-body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.ed-topbar,
+.ed-left-rail,
+.ed-rail-tabs,
+.ed-rail-panel,
+.ed-right-panel,
+.ed-page-strip,
+.ed-bottombar,
+.ed-dropdown {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.ed-title-input,
+.ed-btn,
+.ed-icon-btn,
+.ed-tool-block,
+.ed-mini-toggle,
+.ed-dims-select,
+.ed-props-form input[type="number"],
+.ed-props-form input[type="text"],
+.ed-font-item,
+.ed-dropdown button {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.ed-save-status,
+.ed-rail-tab {
+  color: var(--text-secondary);
+}
+
+.ed-rail-tab.active,
+.ed-mini-toggle.active,
+.ed-font-item.active {
+  background: var(--selected-bg);
+  color: var(--selected-text);
+  border-color: var(--link-focus);
+  box-shadow: none;
+}
+
+#downloadBtn.ed-btn-primary,
+.ed-mobile-text-done .ed-btn-primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border-color: var(--btn-primary-bg);
+}
+
+/* Neutral Grey around the Editor Artboard in BOTH Light & Dark modes */
+[data-theme="dark"] .ed-canvas-stage,
+.ed-canvas-stage {
+  background-color: #2A2B30 !important;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0) !important;
+}
+
+[data-theme="light"] .ed-canvas-stage {
+  background-color: #DFE1E6 !important;
+  background-image: radial-gradient(rgba(25, 23, 43, 0.08) 1px, transparent 0) !important;
+}
+
+@media (max-width: 768px) {
+  #themeControlEditor {
+    display: none;
+  }
+}
