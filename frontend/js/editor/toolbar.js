@@ -38,11 +38,12 @@ function toHexColor(val, fallback = '#6142DB') {
 }
 
 export class ToolbarController {
-    constructor({ canvasManager, history, layers, guides, titleInput, projectId }) {
+    constructor({ canvasManager, history, layers, guides, pageManager, titleInput, projectId }) {
         this.cm = canvasManager;
         this.history = history;
         this.layers = layers;
         this.guides = guides;
+        this.pageManager = pageManager || null;
         this.titleInput = titleInput;
         this.projectId = projectId || null;
         this.canvas = canvasManager.canvas;
@@ -232,7 +233,8 @@ export class ToolbarController {
         });
 
         const doSave = () => {
-            saveProject(this.cm, this.titleInput?.value, this.projectId);
+            saveProject(this.cm, this.titleInput?.value, this.projectId, this.pageManager);
+            this.pageManager?.renderStrip();
             this._markSaved(`Saved at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
             window.showToast?.('Design saved locally!', 'success');
         };

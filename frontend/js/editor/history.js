@@ -5,19 +5,36 @@ export class HistoryManager {
     constructor(canvas, onStateChange) {
         this.canvas = canvas;
         this.onStateChange = onStateChange || (() => {});
+        this.pageManager = null;
         this.undoStack = [];
         this.redoStack = [];
         this.isRestoring = false;
         this.maxEntries = 40;
     }
 
+    setPageManager(pm) {
+        this.pageManager = pm;
+    }
+
     pushState() {
         if (this.isRestoring) return;
-        const snapshot = JSON.stringify(this.canvas.toJSON(IMAGE_CUSTOM_PROPS));
-        const last = this.undoStack[this.undoStack.length - 1];
-        if (last === snapshot) return;
+        const canvasJSON = this.canvas.toJSON(IMAGE_CUSTOM_PROPS);
+        let entry;
+        if (this.pageManager) {
+            this.pageManager.syncCurrentPageSnapshot(false);
+            entry = JSON.stringify({
+                canvasJSON,
+                pages: this.pageManager.pages,
+                activePageIndex: this.pageManager.activeIndex,
+            });
+        } else {
+            entry = JSON.stringify({ canvasJSON });
+        }
 
-        this.undoStack.push(snapshot);
+        const last = this.undoStack[this.undoStack.length - 1];
+        if (last === entry) return;
+
+        this.undoStack.push(entry);
         if (this.undoStack.length > this.maxEntries) {
             this.undoStack.shift();
         }
@@ -48,15 +65,27 @@ export class HistoryManager {
         this._restore(next);
     }
 
-    _restore(snapshot) {
+    _restore(snapshotStr) {
         this.isRestoring = true;
-        this.canvas.loadFromJSON(snapshot, () => {
+        const parsed = JSON.parse(snapshotStr);
+        const jsonToLoad = parsed.canvasJSON || parsed;
+
+        if (this.pageManager && Array.isArray(parsed.pages)) {
+            this.pageManager.restoreSnapshotState(parsed.pages, parsed.activePageIndex);
+            const activePage = this.pageManager.pages[this.pageManager.activeIndex];
+            if (activePage) {
+                this.pageManager.cm.setDimensions(activePage.width, activePage.height);
+            }
+        }
+
+        this.canvas.loadFromJSON(jsonToLoad, () => {
             this.canvas.getObjects().forEach((o) => {
                 if (o.locked) applyObjectLockState(o, true);
             });
             this.canvas.requestRenderAll();
             this.isRestoring = false;
             this._notify();
+            this.pageManager?.onPageLoaded(this.pageManager.pages[this.pageManager.activeIndex]);
         });
     }
 

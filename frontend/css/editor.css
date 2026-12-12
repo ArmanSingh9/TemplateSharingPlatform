@@ -1196,3 +1196,115 @@
   background: var(--color-yellow);
   color: var(--color-ink);
 }
+
+/* Page Strip */
+.ed-page-strip {
+  height: 76px;
+  background: var(--bg-surface-alt);
+  border-top: var(--stroke-md);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.ed-page-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: var(--stroke-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-offset-xs);
+}
+.ed-page-card.active {
+  border-color: var(--color-violet);
+  background: var(--color-violet-soft);
+}
+.ed-page-card.drag-over {
+  border-color: var(--color-coral);
+  transform: translateY(-2px);
+}
+
+.ed-page-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-ink);
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.ed-page-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ed-page-meta {
+  display: flex;
+  flex-direction: column;
+  max-width: 96px;
+}
+.ed-page-name {
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-page-dims {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ed-page-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ed-page-actions button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  padding: 1px 3px;
+}
+.ed-page-actions button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.ed-add-page-btn {
+  height: 54px;
+  padding: 0 14px;
+  border: 2px dashed var(--color-violet);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--color-violet);
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ed-add-page-btn:hover {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+  border-style: solid;
+  border-color: var(--border-ink);
+}

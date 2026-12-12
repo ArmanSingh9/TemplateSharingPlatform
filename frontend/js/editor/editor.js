@@ -2,6 +2,7 @@ import { CanvasManager } from './canvasManager.js';
 import { HistoryManager } from './history.js';
 import { LayersPanel, applyObjectLockState } from './layers.js';
 import { GuidesManager } from './guides.js';
+import { PageManager, normalizePagesFromSaved } from './pages.js';
 import { ToolbarController } from './toolbar.js';
 import { loadProject, saveProject, generateProjectId } from './storage.js';
 import { bindEditorShortcuts } from './shortcuts.js';
@@ -35,6 +36,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let history;
     let layers;
     let guides;
+    let pageManager;
+    let toolbar;
 
     const cm = new CanvasManager('editorCanvas', stageEl, () => {
         history?.pushState();
@@ -56,15 +59,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         guidesOverlay: document.getElementById('guidesOverlay'),
     });
 
+    pageManager = new PageManager({
+        stripEl: document.getElementById('pageStrip'),
+        canvasManager: cm,
+        layers,
+        guides,
+        onPageLoaded: () => {
+            toolbar?.updateDimsLabel();
+            const z = cm.fitToScreen();
+            if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(z * 100)}%`;
+        },
+        onHistoryPush: () => history.pushState(),
+    });
+    history.setPageManager(pageManager);
+
     cm.onZoomChange = () => {
         guides.updateAll();
     };
 
-    const toolbar = new ToolbarController({
+    toolbar = new ToolbarController({
         canvasManager: cm,
         history,
         layers,
         guides,
+        pageManager,
         titleInput,
         projectId,
     });
@@ -74,6 +92,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         history,
         titleInput,
         getProjectId: () => projectId,
+        getPageManager: () => pageManager,
     });
 
     cm.canvas.on('object:modified', () => {
@@ -84,16 +103,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     cm.canvas.on('selection:updated', () => layers.render());
     cm.canvas.on('selection:cleared', () => layers.render());
 
-    // Priority: 1) Existing saved project by projectId, 2) Fresh copy of starter template, 3) Latest default project
     const saved = projectId ? loadProject(projectId) : (!templateId ? loadProject() : null);
 
-    if (saved && saved.canvasJSON) {
+    if (saved && (saved.canvasJSON || Array.isArray(saved.pages))) {
         if (titleInput && saved.title) titleInput.value = saved.title;
-        if (saved.width && saved.height) {
-            cm.setDimensions(saved.width, saved.height);
-        }
-        cm.canvas.loadFromJSON(saved.canvasJSON, async () => {
-            if (!saved.canvasJSON.background) {
+        const { pages, activePageIndex } = normalizePagesFromSaved(saved);
+        pageManager.initFromPages(pages, activePageIndex);
+        const activePage = pages[activePageIndex];
+
+        cm.setDimensions(activePage.width, activePage.height);
+        cm.canvas.loadFromJSON(activePage.canvasJSON, async () => {
+            if (!activePage.canvasJSON?.background) {
                 document.getElementById('canvasFrame')?.classList.add('transparent-bg');
             }
             await ensureFontsReadyForCanvas(cm.canvas);
@@ -104,6 +124,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             });
             cm.canvas.requestRenderAll();
+            pageManager.syncCurrentPageSnapshot(true);
+            pageManager.renderStrip();
             history.pushState();
             layers.render();
             toolbar.updateDimsLabel();
@@ -115,12 +137,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         const tpl = getStarterTemplateById(templateId);
         if (tpl) {
             if (titleInput) titleInput.value = tpl.title;
+            const { pages, activePageIndex } = normalizePagesFromSaved({
+                width: tpl.width,
+                height: tpl.height,
+                canvasJSON: JSON.parse(JSON.stringify(tpl.canvasJSON)),
+            });
+            pageManager.initFromPages(pages, activePageIndex);
             cm.setDimensions(tpl.width, tpl.height);
-            const clonedJSON = JSON.parse(JSON.stringify(tpl.canvasJSON));
-            cm.canvas.loadFromJSON(clonedJSON, async () => {
+            cm.canvas.loadFromJSON(pages[0].canvasJSON, async () => {
                 await ensureFontsReadyForCanvas(cm.canvas);
                 cm.canvas.requestRenderAll();
-                saveProject(cm, tpl.title, projectId);
+                pageManager.syncCurrentPageSnapshot(true);
+                pageManager.renderStrip();
+                saveProject(cm, tpl.title, projectId, pageManager);
                 history.pushState();
                 layers.render();
                 toolbar.updateDimsLabel();
@@ -130,6 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
     } else {
+        pageManager.renderStrip();
         history.pushState();
         layers.render();
         toolbar.updateDimsLabel();

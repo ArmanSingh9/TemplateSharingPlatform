@@ -7,7 +7,8 @@ export function generateProjectId() {
     return `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function saveProject(canvasManager, title, projectId = null) {
+export function saveProject(canvasManager, title, projectId = null, pageManager = null) {
+    const multi = pageManager ? pageManager.getSerializableState() : null;
     const payload = {
         id: projectId || null,
         title: (title || 'Untitled Design').trim() || 'Untitled Design',
@@ -15,6 +16,7 @@ export function saveProject(canvasManager, title, projectId = null) {
         height: canvasManager.logicalHeight,
         updatedAt: new Date().toISOString(),
         canvasJSON: canvasManager.canvas.toJSON(IMAGE_CUSTOM_PROPS),
+        ...(multi ? { pages: multi.pages, activePageIndex: multi.activePageIndex } : {}),
     };
     const serialized = JSON.stringify(payload);
     if (projectId) {
@@ -24,7 +26,7 @@ export function saveProject(canvasManager, title, projectId = null) {
     return payload;
 }
 
-export function saveProjectPayload({ id = null, title = 'Untitled Design', width = 1200, height = 800, canvasJSON }) {
+export function saveProjectPayload({ id = null, title = 'Untitled Design', width = 1200, height = 800, canvasJSON, pages = null, activePageIndex = 0 }) {
     const payload = {
         id,
         title: (title || 'Untitled Design').trim() || 'Untitled Design',
@@ -32,6 +34,7 @@ export function saveProjectPayload({ id = null, title = 'Untitled Design', width
         height,
         updatedAt: new Date().toISOString(),
         canvasJSON,
+        ...(Array.isArray(pages) ? { pages, activePageIndex } : {}),
     };
     const serialized = JSON.stringify(payload);
     if (id) {
