@@ -9,26 +9,51 @@ const { getImageUrl } = require('../middleware/uploadMiddleware');
 // @route   GET /api/templates
 const getTemplates = async (req, res) => {
     try {
-        const { search, category, subject, sort } = req.query;
+        const {
+            search,
+            category,
+            subject,
+            subcategory,
+            color,
+            orientation,
+            format,
+            editable,
+            sort,
+        } = req.query;
         let query = {};
-        
+
         if (search) {
             query.$or = [
                 { title: { $regex: search, $options: 'i' } },
                 { description: { $regex: search, $options: 'i' } },
+                { category: { $regex: search, $options: 'i' } },
+                { subject: { $regex: search, $options: 'i' } },
             ];
         }
         if (category) query.category = category;
         if (subject) query.subject = subject;
+        if (subcategory) query.subcategory = subcategory;
+        if (color) query.color = color;
+        if (orientation) query.orientation = orientation;
+        if (format) {
+            query.$and = query.$and || [];
+            query.$and.push({
+                $or: [
+                    { fileFormat: { $regex: `^${format}$`, $options: 'i' } },
+                    { originalFileName: { $regex: `\\.${format}$`, $options: 'i' } },
+                ],
+            });
+        }
+        if (editable === 'true') query.isEditable = true;
 
         let sortOption = { createdAt: -1 }; // default newest
         if (sort === 'popular') sortOption = { downloads: -1, averageRating: -1 };
-        if (sort === 'rating') sortOption = { averageRating: -1 };
+        if (sort === 'rating') sortOption = { averageRating: -1, ratingsCount: -1 };
 
         const templates = await Template.find(query)
             .populate('uploadedBy', 'name')
             .sort(sortOption);
-            
+
         res.json(templates);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -63,13 +88,19 @@ const uploadTemplate = async (req, res) => {
         const templateFile = req.files['file'][0];
         const imageFile = req.files['image'] ? req.files['image'][0] : null;
 
-        const { title, description, category, subject } = req.body;
+        const { title, description, category, subject, subcategory, color, orientation, fileFormat, isEditable } = req.body;
+        const ext = path.extname(templateFile.originalname || '').replace('.', '').toUpperCase();
 
         const template = new Template({
             title,
             description,
             category,
             subject: subject || '',
+            subcategory: subcategory || '',
+            color: color || '',
+            orientation: orientation || '',
+            fileFormat: fileFormat || ext || '',
+            isEditable: isEditable === 'true' || isEditable === true,
             fileUrl: `/uploads/${templateFile.filename}`,
             originalFileName: templateFile.originalname,
             previewImage: imageFile ? getImageUrl(imageFile) : undefined,

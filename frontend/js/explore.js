@@ -1,24 +1,433 @@
 import api from './api.js';
 
-document.addEventListener("DOMContentLoaded", async () => {
+const EDITABLE_FORMATS = new Set(['PPTX', 'PPT', 'DOCX', 'DOC', 'XLSX', 'XLS', 'FIG', 'PSD', 'AI', 'SVG', 'HTML', 'ZIP']);
+const HISTORY_KEY = 'templatehub_search_history';
+const BOOKMARKS_KEY = 'templatehub_bookmarks';
+const RECENTLY_VIEWED_KEY = 'recentlyViewedTemplates';
+
+function escapeHtml(str = '') {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function getFileFormat(t) {
+    if (t.fileFormat) return String(t.fileFormat).toUpperCase();
+    const src = t.originalFileName || t.fileUrl || '';
+    const match = src.match(/\.([a-z0-9]+)$/i);
+    return match ? match[1].toUpperCase() : 'FILE';
+}
+
+function isTemplateEditable(t) {
+    if (typeof t.isEditable === 'boolean' && t.isEditable) return true;
+    return EDITABLE_FORMATS.has(getFileFormat(t));
+}
+
+function getBookmarks() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveBookmarks(list) {
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(list));
+}
+
+function getSearchHistory() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function addSearchHistory(term) {
+    const clean = (term || '').trim();
+    if (!clean) return;
+    const list = [clean, ...getSearchHistory().filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+}
+
+function recordRecentlyViewed(t) {
+    try {
+        const prev = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]');
+        const next = [t, ...(Array.isArray(prev) ? prev.filter((x) => x._id !== t._id) : [])].slice(0, 8);
+        localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(next));
+    } catch {
+        // ignore storage errors
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('templatesContainer');
     const titleEl = document.getElementById('exploreTitle');
     const countEl = document.getElementById('exploreCount');
     const sortSelect = document.getElementById('sortSelect');
+    const subcategorySelect = document.getElementById('subcategorySelect');
+    const orientationSelect = document.getElementById('orientationSelect');
+    const formatSelect = document.getElementById('formatSelect');
+    const editableToggle = document.getElementById('editableToggle');
+    const bookmarksToggle = document.getElementById('bookmarksToggle');
+    const savedCountBadge = document.getElementById('savedCountBadge');
+    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+    const activeFilterChips = document.getElementById('activeFilterChips');
+    const shareFilterBtn = document.getElementById('shareFilterBtn');
 
-    // Read URL params on load
+    const exploreSearchInput = document.getElementById('exploreSearchInput');
+    const exploreSearchBtn = document.getElementById('exploreSearchBtn');
+    const exploreSearchClear = document.getElementById('exploreSearchClear');
+    const searchSuggestionsPop = document.getElementById('searchSuggestionsPop');
+    const navSearchInput = document.getElementById('navSearchInput');
+
+    const viewGridBtn = document.getElementById('viewGridBtn');
+    const viewMasonryBtn = document.getElementById('viewMasonryBtn');
+    const viewListBtn = document.getElementById('viewListBtn');
+    const sentinel = document.getElementById('infiniteScrollSentinel');
+
+    // Quick Preview Modal elements
+    const modalBackdrop = document.getElementById('quickPreviewModal');
+    const modalClose = document.getElementById('quickModalClose');
+    const modalPreview = document.getElementById('quickModalPreview');
+    const modalCategory = document.getElementById('quickModalCategory');
+    const modalTitle = document.getElementById('quickModalTitle');
+    const modalDesc = document.getElementById('quickModalDesc');
+    const modalCreator = document.getElementById('quickModalCreator');
+    const modalFormat = document.getElementById('quickModalFormat');
+    const modalStats = document.getElementById('quickModalStats');
+    const modalDownload = document.getElementById('quickModalDownload');
+    const modalDetailLink = document.getElementById('quickModalDetailLink');
+    const modalFav = document.getElementById('quickModalFav');
+    const modalEditLink = document.getElementById('quickModalEditLink');
+
     const urlParams = new URLSearchParams(window.location.search);
-    const initCategory = urlParams.get('category') || 'All';
-    const initSearch = urlParams.get('search') || '';
+    const state = {
+        category: urlParams.get('category') || 'All',
+        subcategory: urlParams.get('subcategory') || '',
+        color: urlParams.get('color') || '',
+        orientation: urlParams.get('orientation') || '',
+        format: urlParams.get('format') || '',
+        editable: urlParams.get('editable') === 'true',
+        savedOnly: urlParams.get('saved') === 'true',
+        sort: urlParams.get('sort') || 'newest',
+        search: urlParams.get('search') || '',
+        view: urlParams.get('view') || 'grid',
+    };
 
-    // Set active category from URL
-    if (initCategory !== 'All') {
-        document.querySelectorAll('.cat-btn').forEach(b => {
-            b.classList.toggle('active', b.getAttribute('data-cat') === initCategory);
+    let allFetchedTemplates = [];
+    let filteredTemplates = [];
+    let shownCount = 0;
+    const PAGE_SIZE = 12;
+    let activeModalTemplate = null;
+
+    function updateSavedBadge() {
+        if (savedCountBadge) savedCountBadge.textContent = String(getBookmarks().length);
+    }
+
+    function syncUrl() {
+        const url = new URL(window.location.href);
+        const setOrDel = (k, v, defaultVal = '') => {
+            if (!v || v === defaultVal) url.searchParams.delete(k);
+            else url.searchParams.set(k, v);
+        };
+        setOrDel('category', state.category, 'All');
+        setOrDel('subcategory', state.subcategory);
+        setOrDel('color', state.color);
+        setOrDel('orientation', state.orientation);
+        setOrDel('format', state.format);
+        setOrDel('editable', state.editable ? 'true' : '');
+        setOrDel('saved', state.savedOnly ? 'true' : '');
+        setOrDel('sort', state.sort, 'newest');
+        setOrDel('search', state.search);
+        setOrDel('view', state.view, 'grid');
+        window.history.replaceState({}, '', url);
+    }
+
+    function syncControlsFromState() {
+        document.querySelectorAll('.cat-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-cat') === state.category);
+        });
+        if (exploreSearchInput) exploreSearchInput.value = state.search;
+        if (navSearchInput) navSearchInput.value = state.search;
+        if (exploreSearchClear) exploreSearchClear.style.display = state.search ? 'inline-flex' : 'none';
+        if (sortSelect) sortSelect.value = state.sort;
+        if (subcategorySelect) subcategorySelect.value = state.subcategory;
+        if (orientationSelect) orientationSelect.value = state.orientation;
+        if (formatSelect) formatSelect.value = state.format;
+
+        document.querySelectorAll('.color-dot').forEach((dot) => {
+            dot.classList.toggle('active', (dot.getAttribute('data-color') || '') === state.color);
+        });
+
+        if (editableToggle) {
+            editableToggle.classList.toggle('active', state.editable);
+            editableToggle.setAttribute('aria-pressed', String(state.editable));
+        }
+        if (bookmarksToggle) {
+            bookmarksToggle.classList.toggle('active', state.savedOnly);
+            bookmarksToggle.setAttribute('aria-pressed', String(state.savedOnly));
+        }
+
+        applyViewClass();
+    }
+
+    function applyViewClass() {
+        container.classList.remove('view-grid', 'view-masonry', 'view-list');
+        container.classList.add(`view-${state.view}`);
+        if (viewGridBtn) viewGridBtn.classList.toggle('active', state.view === 'grid');
+        if (viewMasonryBtn) viewMasonryBtn.classList.toggle('active', state.view === 'masonry');
+        if (viewListBtn) viewListBtn.classList.toggle('active', state.view === 'list');
+    }
+
+    function populateSubcategories(templates) {
+        if (!subcategorySelect) return;
+        const current = state.subcategory;
+        const styles = new Set();
+        templates.forEach((t) => {
+            if (t.subcategory) styles.add(t.subcategory);
+            if (t.subject) styles.add(t.subject);
+        });
+        const sorted = Array.from(styles).sort();
+        subcategorySelect.innerHTML = `<option value="">All Styles</option>` +
+            sorted.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        subcategorySelect.value = current;
+    }
+
+    function renderActiveChips() {
+        if (!activeFilterChips) return;
+        const chips = [];
+        if (state.category !== 'All') chips.push({ key: 'category', label: `Category: ${state.category}` });
+        if (state.subcategory) chips.push({ key: 'subcategory', label: `Style: ${state.subcategory}` });
+        if (state.color) chips.push({ key: 'color', label: `Colour: ${state.color}` });
+        if (state.orientation) chips.push({ key: 'orientation', label: `Orientation: ${state.orientation}` });
+        if (state.format) chips.push({ key: 'format', label: `Format: ${state.format}` });
+        if (state.editable) chips.push({ key: 'editable', label: 'Editable Only' });
+        if (state.savedOnly) chips.push({ key: 'savedOnly', label: 'Saved Bookmarks' });
+        if (state.search) chips.push({ key: 'search', label: `Search: "${state.search}"` });
+
+        activeFilterChips.innerHTML = chips.map((c) => `
+            <span class="filter-chip">
+                ${escapeHtml(c.label)}
+                <button type="button" data-clear-key="${c.key}" aria-label="Remove ${escapeHtml(c.label)}">&times;</button>
+            </span>
+        `).join('');
+
+        if (clearFiltersBtn) clearFiltersBtn.style.display = chips.length > 0 ? 'inline-flex' : 'none';
+
+        activeFilterChips.querySelectorAll('button[data-clear-key]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-clear-key');
+                if (key === 'category') state.category = 'All';
+                else if (key === 'editable') state.editable = false;
+                else if (key === 'savedOnly') state.savedOnly = false;
+                else state[key] = '';
+                syncControlsFromState();
+                syncUrl();
+                fetchAndRender();
+            });
         });
     }
 
-    const loadTemplates = async (category = 'All', sort = 'newest', search = '') => {
+    function buildExploreCard(t, delay = 0) {
+        const format = getFileFormat(t);
+        const editable = isTemplateEditable(t);
+        const bookmarks = getBookmarks();
+        const isSaved = bookmarks.includes(t._id);
+        const creatorName = t.uploadedBy?.name || 'Anonymous';
+        const initials = creatorName.substring(0, 2).toUpperCase();
+        const ratingHtml = t.averageRating
+            ? `<span class="stat-item"><i class="ph-fill ph-star" style="color:var(--color-yellow)"></i> ${t.averageRating.toFixed(1)}</span>`
+            : `<span class="stat-item" style="font-size:0.72rem; color:var(--color-mint); font-weight:800;">NEW</span>`;
+
+        const previewHtml = t.previewImage
+            ? `<img src="${escapeHtml(t.previewImage)}" alt="${escapeHtml(t.title)}" loading="lazy" decoding="async">`
+            : `<div class="card-preview-placeholder">
+                 <i class="ph-bold ph-file-text"></i>
+                 <span>${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</span>
+               </div>`;
+
+        return `
+            <article class="template-card fade-up" style="animation-delay:${delay}s" data-id="${t._id}">
+              <div class="card-preview">
+                <button type="button" class="card-fav-float ${isSaved ? 'saved' : ''}" data-action="fav" data-id="${t._id}" aria-label="${isSaved ? 'Remove bookmark' : 'Save bookmark'}" aria-pressed="${isSaved}">
+                  <i class="${isSaved ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple"></i>
+                </button>
+                <a href="/detail.html?id=${t._id}" style="display:block; width:100%; height:100%;">
+                  ${previewHtml}
+                </a>
+                <div class="img-badge">${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</div>
+              </div>
+              <div class="card-meta">
+                <div style="min-width:0; flex:1;">
+                  <a href="/detail.html?id=${t._id}" class="card-title-text" style="display:block;">${escapeHtml(t.title)}</a>
+                  <div class="card-creator" style="margin-top:5px;">
+                    <div class="creator-avatar">${escapeHtml(initials)}</div>
+                    <span class="creator-name">${escapeHtml(creatorName)}</span>
+                  </div>
+                </div>
+                <div class="card-stats">
+                  ${ratingHtml}
+                  <span class="stat-item">
+                    <i class="ph-bold ph-cloud-arrow-down"></i>
+                    ${t.downloads || 0}
+                  </span>
+                </div>
+              </div>
+              <div class="card-action-bar">
+                <button type="button" class="card-mini-btn" data-action="preview" data-id="${t._id}">
+                  <i class="ph-bold ph-eye"></i> Preview
+                </button>
+                <button type="button" class="card-mini-btn primary" data-action="download" data-id="${t._id}">
+                  <i class="ph-bold ph-cloud-arrow-down"></i> Download
+                </button>
+                ${editable ? `<a href="/detail.html?id=${t._id}#customize" class="card-mini-btn edit"><i class="ph-bold ph-pencil-simple"></i> Edit</a>` : ''}
+              </div>
+            </article>
+        `;
+    }
+
+    function openQuickModal(t) {
+        if (!modalBackdrop || !t) return;
+        activeModalTemplate = t;
+        recordRecentlyViewed(t);
+        renderExploreRecentlyViewed();
+
+        const format = getFileFormat(t);
+        const editable = isTemplateEditable(t);
+        const isSaved = getBookmarks().includes(t._id);
+
+        modalPreview.innerHTML = t.previewImage
+            ? `<img src="${escapeHtml(t.previewImage)}" alt="${escapeHtml(t.title)}">`
+            : `<div class="card-preview-placeholder"><i class="ph-bold ph-file-text"></i><span>${escapeHtml(t.category || 'Template')}</span></div>`;
+
+        modalCategory.textContent = t.category || 'Template';
+        modalTitle.textContent = t.title || 'Untitled Template';
+        modalDesc.textContent = t.description || 'No description provided.';
+        modalCreator.innerHTML = `<i class="ph-bold ph-user"></i> ${escapeHtml(t.uploadedBy?.name || 'Anonymous')}`;
+        modalFormat.innerHTML = `<i class="ph-bold ph-file"></i> ${escapeHtml(format)}${editable ? ' (Editable)' : ''}`;
+        modalStats.innerHTML = `<i class="ph-bold ph-cloud-arrow-down"></i> ${t.downloads || 0} downloads`;
+        modalDetailLink.href = `/detail.html?id=${t._id}`;
+
+        modalFav.innerHTML = `<i class="${isSaved ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple"></i> ${isSaved ? 'Saved' : 'Save'}`;
+        if (modalEditLink) {
+            if (editable) {
+                modalEditLink.style.display = 'inline-flex';
+                modalEditLink.href = `/detail.html?id=${t._id}#customize`;
+            } else {
+                modalEditLink.style.display = 'none';
+            }
+        }
+
+        modalBackdrop.classList.add('open');
+        modalClose?.focus();
+    }
+
+    function closeQuickModal() {
+        modalBackdrop?.classList.remove('open');
+        activeModalTemplate = null;
+    }
+
+    function toggleBookmark(id) {
+        const list = getBookmarks();
+        const idx = list.indexOf(id);
+        let saved;
+        if (idx >= 0) {
+            list.splice(idx, 1);
+            saved = false;
+        } else {
+            list.unshift(id);
+            saved = true;
+        }
+        saveBookmarks(list);
+        updateSavedBadge();
+        window.showToast?.(saved ? 'Saved to bookmarks' : 'Removed from bookmarks', 'success');
+
+        document.querySelectorAll(`.card-fav-float[data-id="${id}"]`).forEach((btn) => {
+            btn.classList.toggle('saved', saved);
+            btn.setAttribute('aria-pressed', String(saved));
+            btn.innerHTML = `<i class="${saved ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple"></i>`;
+        });
+
+        if (activeModalTemplate && activeModalTemplate._id === id && modalFav) {
+            modalFav.innerHTML = `<i class="${saved ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple"></i> ${saved ? 'Saved' : 'Save'}`;
+        }
+
+        if (state.savedOnly) applyClientFiltersAndRender();
+    }
+
+    function renderBatch() {
+        const batch = filteredTemplates.slice(shownCount, shownCount + PAGE_SIZE);
+        batch.forEach((t, idx) => {
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = buildExploreCard(t, Math.min(idx * 0.03, 0.24)).trim();
+            container.appendChild(wrapper.firstChild);
+        });
+        shownCount += batch.length;
+    }
+
+    function applyClientFiltersAndRender() {
+        const bookmarks = getBookmarks();
+
+        filteredTemplates = allFetchedTemplates.filter((t) => {
+            if (state.subcategory) {
+                const sub = (t.subcategory || t.subject || '').toLowerCase();
+                if (sub !== state.subcategory.toLowerCase()) return false;
+            }
+            if (state.color) {
+                const c = (t.color || '').toLowerCase();
+                const text = `${t.title || ''} ${t.description || ''}`.toLowerCase();
+                if (c !== state.color && !text.includes(state.color)) return false;
+            }
+            if (state.orientation) {
+                if ((t.orientation || '').toLowerCase() !== state.orientation) return false;
+            }
+            if (state.format) {
+                if (getFileFormat(t) !== state.format.toUpperCase()) return false;
+            }
+            if (state.editable && !isTemplateEditable(t)) return false;
+            if (state.savedOnly && !bookmarks.includes(t._id)) return false;
+            return true;
+        });
+
+        if (titleEl) {
+            if (state.savedOnly) titleEl.textContent = 'Saved Bookmarks';
+            else titleEl.textContent = state.category === 'All' ? 'All Templates' : state.category;
+        }
+        if (countEl) {
+            countEl.textContent = `${filteredTemplates.length} template${filteredTemplates.length !== 1 ? 's' : ''} found`;
+        }
+
+        renderActiveChips();
+        container.innerHTML = '';
+        shownCount = 0;
+
+        if (filteredTemplates.length === 0) {
+            container.style.display = 'block';
+            container.innerHTML = `
+                <div style="text-align:center; padding:64px 24px; background:var(--bg-surface); border:var(--stroke-md); border-radius:var(--radius-xl); box-shadow:var(--shadow-offset-sm);">
+                    <i class="ph-bold ph-magnifying-glass" style="font-size:3rem; color:var(--color-violet); display:block; margin-bottom:14px;"></i>
+                    <h3 style="font-family:var(--font-display); font-size:1.25rem; font-weight:800; margin-bottom:8px;">No matching templates</h3>
+                    <p style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:20px;">Try adjusting your filters or clearing your search query.</p>
+                    <button type="button" id="emptyResetBtn" class="btn-primary btn-bouncy"><i class="ph-bold ph-arrow-counter-clockwise"></i> Clear All Filters</button>
+                </div>
+            `;
+            document.getElementById('emptyResetBtn')?.addEventListener('click', clearAllFilters);
+            return;
+        }
+
+        container.style.display = '';
+        applyViewClass();
+        renderBatch();
+        renderRelatedSection();
+    }
+
+    async function fetchAndRender() {
+        container.style.display = '';
         container.innerHTML = `
             <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
             <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
@@ -28,99 +437,287 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         try {
             const params = {};
-            if (category && category !== 'All') params.category = category;
-            if (sort) params.sort = sort;
-            if (search) params.search = search;
+            if (state.category && state.category !== 'All') params.category = state.category;
+            if (state.sort) params.sort = state.sort;
+            if (state.search) params.search = state.search;
+            if (state.subcategory) params.subcategory = state.subcategory;
+            if (state.color) params.color = state.color;
+            if (state.orientation) params.orientation = state.orientation;
+            if (state.format) params.format = state.format;
+            if (state.editable) params.editable = 'true';
 
-            const templates = await api.getTemplates(params);
-
-            if (titleEl) titleEl.innerText = category === 'All' ? 'All Templates' : category;
-            if (countEl) countEl.innerText = `${templates.length} template${templates.length !== 1 ? 's' : ''} found`;
-
-                    container.innerHTML = '';
-            if (templates.length === 0) {
-                container.style.display = 'block';
-                container.innerHTML = `
-                    <div style="text-align:center; padding: 80px 24px; grid-column:1/-1;">
-                        <i class="ph ph-magnifying-glass" style="font-size:3rem; color:var(--brand-gray-300); display:block; margin-bottom:16px;"></i>
-                        <h3 style="font-size:1.1rem; font-weight:700; color:var(--brand-gray-700); margin-bottom:8px;">No templates found</h3>
-                        <p style="color:var(--brand-gray-500); font-size:0.875rem;">Try a different category or search term</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.style.display = '';
-            const PAGE_SIZE = 8;
-            let shown = 0;
-
-            const renderBatch = () => {
-                const batch = templates.slice(shown, shown + PAGE_SIZE);
-                let delay = shown * 0.03;
-                batch.forEach(t => {
-                    const cardHtml = window.createTemplateCard(t, delay);
-                    const div = document.createElement('div');
-                    div.innerHTML = cardHtml.trim();
-                    container.appendChild(div.firstChild);
-                    delay += 0.04;
-                });
-                shown += batch.length;
-
-                // Load more button
-                let loadMoreBtn = document.getElementById('loadMoreBtn');
-                if (shown < templates.length) {
-                    if (!loadMoreBtn) {
-                        loadMoreBtn = document.createElement('div');
-                        loadMoreBtn.id = 'loadMoreBtn';
-                        loadMoreBtn.style.cssText = 'grid-column:1/-1; text-align:center; padding:24px 0 8px;';
-                        loadMoreBtn.innerHTML = `<button onclick="window._loadMore()" style="padding:12px 36px; border:2px solid var(--brand-gray-200); background:white; border-radius:999px; font-size:0.9rem; font-weight:700; color:var(--brand-gray-700); cursor:pointer; font-family:Inter,sans-serif; transition:all 0.15s;" onmouseover="this.style.borderColor='var(--brand-purple)';this.style.color='var(--brand-purple)'" onmouseout="this.style.borderColor='var(--brand-gray-200)';this.style.color='var(--brand-gray-700)'"><i class="ph-bold ph-arrow-down"></i> Load More (${templates.length - shown} remaining)</button>`;
-                        container.appendChild(loadMoreBtn);
-                    } else {
-                        loadMoreBtn.querySelector('button').textContent = `Load More (${templates.length - shown} remaining)`;
-                    }
-                } else if (loadMoreBtn) {
-                    loadMoreBtn.remove();
-                }
-            };
-
-            window._loadMore = renderBatch;
-            renderBatch();
-
+            allFetchedTemplates = await api.getTemplates(params);
+            populateSubcategories(allFetchedTemplates);
+            applyClientFiltersAndRender();
         } catch (error) {
             console.error('Failed to load templates:', error);
+            container.style.display = 'block';
             container.innerHTML = `
-                <div style="text-align:center; padding: 80px 24px; grid-column:1/-1;">
-                    <i class="ph ph-warning-circle" style="font-size:3rem; color:var(--brand-pink); display:block; margin-bottom:16px;"></i>
-                    <h3 style="font-size:1.1rem; font-weight:700; color:var(--brand-gray-700);">Failed to load templates</h3>
-                    <p style="color:var(--brand-gray-500); font-size:0.875rem; margin-top:8px;">Make sure the backend server is running on port 5000</p>
+                <div style="text-align:center; padding:64px 24px; background:var(--bg-surface); border:var(--stroke-md); border-radius:var(--radius-xl); box-shadow:var(--shadow-offset-sm);">
+                    <i class="ph-bold ph-warning-circle" style="font-size:3rem; color:var(--color-coral); display:block; margin-bottom:14px;"></i>
+                    <h3 style="font-family:var(--font-display); font-size:1.2rem; font-weight:800;">Failed to load templates</h3>
+                    <p style="color:var(--text-secondary); font-size:0.9rem; margin-top:8px;">Please check your connection and try again.</p>
                 </div>
             `;
         }
-    };
+    }
 
-    // Category buttons
-    document.querySelectorAll('.cat-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const cat = btn.getAttribute('data-cat');
-            // update URL without reload
-            const url = new URL(window.location.href);
-            if (cat === 'All') url.searchParams.delete('category');
-            else url.searchParams.set('category', cat);
-            window.history.replaceState({}, '', url);
-            loadTemplates(cat, sortSelect?.value || 'newest', initSearch);
+    function clearAllFilters() {
+        state.category = 'All';
+        state.subcategory = '';
+        state.color = '';
+        state.orientation = '';
+        state.format = '';
+        state.editable = false;
+        state.savedOnly = false;
+        state.search = '';
+        state.sort = 'newest';
+        syncControlsFromState();
+        syncUrl();
+        fetchAndRender();
+    }
+
+    function renderExploreRecentlyViewed() {
+        const section = document.getElementById('exploreRecentlyViewedSection');
+        const grid = document.getElementById('exploreRecentlyViewedGrid');
+        if (!section || !grid) return;
+        let viewed = [];
+        try {
+            viewed = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]');
+        } catch {
+            viewed = [];
+        }
+        if (!Array.isArray(viewed) || viewed.length === 0) {
+            section.style.display = 'none';
+            return;
+        }
+        section.style.display = '';
+        grid.innerHTML = viewed.slice(0, 4).map((t, i) => window.createTemplateCard(t, i * 0.04)).join('');
+    }
+
+    function renderRelatedSection() {
+        const section = document.getElementById('exploreRelatedSection');
+        const grid = document.getElementById('exploreRelatedGrid');
+        if (!section || !grid) return;
+
+        const shownIds = new Set(filteredTemplates.slice(0, 4).map((t) => t._id));
+        const related = allFetchedTemplates.filter((t) => !shownIds.has(t._id)).slice(0, 4);
+        if (related.length === 0) {
+            section.style.display = 'none';
+            return;
+        }
+        section.style.display = '';
+        grid.innerHTML = related.map((t, i) => window.createTemplateCard(t, i * 0.04)).join('');
+    }
+
+    function renderSuggestionsPopover(query = '') {
+        if (!searchSuggestionsPop) return;
+        const q = query.trim().toLowerCase();
+        const history = getSearchHistory();
+
+        const matchedTemplates = allFetchedTemplates
+            .filter((t) => !q || `${t.title} ${t.category}`.toLowerCase().includes(q))
+            .slice(0, 5);
+
+        let html = '';
+        if (history.length > 0 && !q) {
+            html += `<div class="suggestion-group-label"><span>Recent Searches</span><button type="button" id="clearSearchHistBtn" style="background:none;border:none;cursor:pointer;color:var(--color-violet);font-weight:700;font-size:0.72rem;">Clear</button></div>`;
+            html += `<div class="history-chip-row">${history.map((h) => `<button type="button" class="history-chip" data-suggest="${escapeHtml(h)}"><i class="ph ph-clock-counter-clockwise"></i> ${escapeHtml(h)}</button>`).join('')}</div>`;
+        }
+
+        if (matchedTemplates.length > 0) {
+            html += `<div class="suggestion-group-label"><span>${q ? 'Matching Templates' : 'Popular Suggestions'}</span></div>`;
+            html += matchedTemplates.map((t) => `
+                <button type="button" class="suggestion-item" data-suggest="${escapeHtml(t.title)}">
+                    <span><i class="ph-bold ph-magnifying-glass" style="color:var(--color-violet); margin-right:6px;"></i> ${escapeHtml(t.title)}</span>
+                    <span style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(t.category || '')}</span>
+                </button>
+            `).join('');
+        }
+
+        if (!html) {
+            searchSuggestionsPop.classList.remove('open');
+            return;
+        }
+
+        searchSuggestionsPop.innerHTML = html;
+        searchSuggestionsPop.classList.add('open');
+
+        searchSuggestionsPop.querySelectorAll('[data-suggest]').forEach((el) => {
+            el.addEventListener('click', () => {
+                const term = el.getAttribute('data-suggest');
+                state.search = term;
+                addSearchHistory(term);
+                syncControlsFromState();
+                syncUrl();
+                searchSuggestionsPop.classList.remove('open');
+                fetchAndRender();
+            });
         });
-    });
 
-    // Sort dropdown
-    if (sortSelect) {
-        sortSelect.addEventListener('change', () => {
-            const activeCat = document.querySelector('.cat-btn.active')?.getAttribute('data-cat') || 'All';
-            loadTemplates(activeCat, sortSelect.value, initSearch);
+        document.getElementById('clearSearchHistBtn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            localStorage.removeItem(HISTORY_KEY);
+            renderSuggestionsPopover(exploreSearchInput?.value || '');
         });
     }
 
-    // Initial load
-    loadTemplates(initCategory, 'newest', initSearch);
+    // Event Bindings
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            state.category = btn.getAttribute('data-cat') || 'All';
+            syncControlsFromState();
+            syncUrl();
+            fetchAndRender();
+        });
+    });
+
+    const executeSearch = (val) => {
+        state.search = (val || '').trim();
+        if (state.search) addSearchHistory(state.search);
+        syncControlsFromState();
+        syncUrl();
+        searchSuggestionsPop?.classList.remove('open');
+        fetchAndRender();
+    };
+
+    exploreSearchInput?.addEventListener('focus', () => renderSuggestionsPopover(exploreSearchInput.value));
+    exploreSearchInput?.addEventListener('input', () => {
+        if (exploreSearchClear) exploreSearchClear.style.display = exploreSearchInput.value ? 'inline-flex' : 'none';
+        renderSuggestionsPopover(exploreSearchInput.value);
+    });
+    exploreSearchInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') executeSearch(exploreSearchInput.value);
+        if (e.key === 'Escape') searchSuggestionsPop?.classList.remove('open');
+    });
+    exploreSearchBtn?.addEventListener('click', () => executeSearch(exploreSearchInput?.value));
+    exploreSearchClear?.addEventListener('click', () => executeSearch(''));
+    navSearchInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') executeSearch(navSearchInput.value);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#exploreSearchWrap')) {
+            searchSuggestionsPop?.classList.remove('open');
+        }
+    });
+
+    subcategorySelect?.addEventListener('change', () => {
+        state.subcategory = subcategorySelect.value;
+        syncUrl();
+        applyClientFiltersAndRender();
+    });
+
+    document.querySelectorAll('.color-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+            state.color = dot.getAttribute('data-color') || '';
+            syncControlsFromState();
+            syncUrl();
+            applyClientFiltersAndRender();
+        });
+    });
+
+    orientationSelect?.addEventListener('change', () => {
+        state.orientation = orientationSelect.value;
+        syncUrl();
+        applyClientFiltersAndRender();
+    });
+
+    formatSelect?.addEventListener('change', () => {
+        state.format = formatSelect.value;
+        syncUrl();
+        applyClientFiltersAndRender();
+    });
+
+    editableToggle?.addEventListener('click', () => {
+        state.editable = !state.editable;
+        syncControlsFromState();
+        syncUrl();
+        applyClientFiltersAndRender();
+    });
+
+    bookmarksToggle?.addEventListener('click', () => {
+        state.savedOnly = !state.savedOnly;
+        syncControlsFromState();
+        syncUrl();
+        applyClientFiltersAndRender();
+    });
+
+    sortSelect?.addEventListener('change', () => {
+        state.sort = sortSelect.value;
+        syncUrl();
+        fetchAndRender();
+    });
+
+    [
+        [viewGridBtn, 'grid'],
+        [viewMasonryBtn, 'masonry'],
+        [viewListBtn, 'list'],
+    ].forEach(([btn, mode]) => {
+        btn?.addEventListener('click', () => {
+            state.view = mode;
+            syncControlsFromState();
+            syncUrl();
+        });
+    });
+
+    clearFiltersBtn?.addEventListener('click', clearAllFilters);
+
+    shareFilterBtn?.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            window.showToast?.('Filtered link copied to clipboard!', 'success');
+        } catch {
+            window.showToast?.('Copy the URL from your browser address bar', 'success');
+        }
+    });
+
+    // Card delegated actions (Favourite, Quick Preview, Download)
+    container.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const template = allFetchedTemplates.find((t) => t._id === id);
+
+        if (action === 'fav') {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleBookmark(id);
+        } else if (action === 'preview' && template) {
+            openQuickModal(template);
+        } else if (action === 'download') {
+            api.downloadTemplate(id);
+        }
+    });
+
+    modalClose?.addEventListener('click', closeQuickModal);
+    modalBackdrop?.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeQuickModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalBackdrop?.classList.contains('open')) closeQuickModal();
+    });
+    modalDownload?.addEventListener('click', () => {
+        if (activeModalTemplate) api.downloadTemplate(activeModalTemplate._id);
+    });
+    modalFav?.addEventListener('click', () => {
+        if (activeModalTemplate) toggleBookmark(activeModalTemplate._id);
+    });
+
+    // Infinite scroll via IntersectionObserver
+    if (sentinel && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting && shownCount < filteredTemplates.length) {
+                renderBatch();
+            }
+        }, { rootMargin: '200px' });
+        observer.observe(sentinel);
+    }
+
+    // Initial boot
+    updateSavedBadge();
+    syncControlsFromState();
+    renderExploreRecentlyViewed();
+    await fetchAndRender();
 });

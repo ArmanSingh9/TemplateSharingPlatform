@@ -16,6 +16,24 @@ const templateSchema = new mongoose.Schema({
     subject: {
         type: String,
     },
+    subcategory: {
+        type: String,
+    },
+    color: {
+        type: String,
+    },
+    orientation: {
+        type: String,
+        enum: ['portrait', 'landscape', 'square', ''],
+        default: '',
+    },
+    fileFormat: {
+        type: String,
+    },
+    isEditable: {
+        type: Boolean,
+        default: false,
+    },
     fileUrl: {
         type: String,
         required: true,

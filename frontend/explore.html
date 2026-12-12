@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Explore Templates | TemplateHub</title>
-    <meta name="description" content="Browse and download thousands of free templates across all categories.">
+    <meta name="description" content="Browse, filter, bookmark, and download free creative templates across 25+ categories.">
     <link rel="stylesheet" href="/css/style.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
@@ -59,17 +59,35 @@
   </div>
 </nav>
 
-<!-- CATEGORY BAR (sticky below nav) -->
+<!-- 25+ CATEGORY BAR (sticky below nav) -->
 <div class="category-bar" style="top: var(--nav-height);">
   <div class="category-bar-inner" role="tablist" aria-label="Filter by category">
-    <button class="cat-btn active" data-cat="All"><i class="ph-bold ph-squares-four"></i> All</button>
-    <button class="cat-btn" data-cat="Presentations"><i class="ph-bold ph-presentation-chart"></i> Presentations</button>
-    <button class="cat-btn" data-cat="Documents"><i class="ph-bold ph-file-text"></i> Documents</button>
-    <button class="cat-btn" data-cat="Spreadsheets"><i class="ph-bold ph-table"></i> Spreadsheets</button>
-    <button class="cat-btn" data-cat="Code"><i class="ph-bold ph-code"></i> Code</button>
-    <button class="cat-btn" data-cat="Design"><i class="ph-bold ph-palette"></i> Design</button>
-    <button class="cat-btn" data-cat="Marketing"><i class="ph-bold ph-megaphone"></i> Marketing</button>
-    <button class="cat-btn" data-cat="Education"><i class="ph-bold ph-graduation-cap"></i> Education</button>
+    <button type="button" class="cat-btn active" data-cat="All"><i class="ph-bold ph-squares-four"></i> All</button>
+    <button type="button" class="cat-btn" data-cat="Instagram Posts"><i class="ph-bold ph-instagram-logo"></i> Instagram Posts</button>
+    <button type="button" class="cat-btn" data-cat="Instagram Stories"><i class="ph-bold ph-device-mobile"></i> Instagram Stories</button>
+    <button type="button" class="cat-btn" data-cat="YouTube Thumbnails"><i class="ph-bold ph-youtube-logo"></i> YouTube Thumbnails</button>
+    <button type="button" class="cat-btn" data-cat="YouTube Banners"><i class="ph-bold ph-monitor"></i> YouTube Banners</button>
+    <button type="button" class="cat-btn" data-cat="Gaming"><i class="ph-bold ph-game-controller"></i> Gaming</button>
+    <button type="button" class="cat-btn" data-cat="Posters"><i class="ph-bold ph-frame-corners"></i> Posters</button>
+    <button type="button" class="cat-btn" data-cat="Flyers"><i class="ph-bold ph-newspaper"></i> Flyers</button>
+    <button type="button" class="cat-btn" data-cat="Logos"><i class="ph-bold ph-sparkle"></i> Logos</button>
+    <button type="button" class="cat-btn" data-cat="Business Cards"><i class="ph-bold ph-identification-card"></i> Business Cards</button>
+    <button type="button" class="cat-btn" data-cat="Resumes"><i class="ph-bold ph-read-cv-logo"></i> Resumes</button>
+    <button type="button" class="cat-btn" data-cat="Presentations"><i class="ph-bold ph-presentation-chart"></i> Presentations</button>
+    <button type="button" class="cat-btn" data-cat="Certificates"><i class="ph-bold ph-certificate"></i> Certificates</button>
+    <button type="button" class="cat-btn" data-cat="Invitations"><i class="ph-bold ph-envelope-open"></i> Invitations</button>
+    <button type="button" class="cat-btn" data-cat="Wedding Cards"><i class="ph-bold ph-heart"></i> Wedding Cards</button>
+    <button type="button" class="cat-btn" data-cat="Birthday Cards"><i class="ph-bold ph-cake"></i> Birthday Cards</button>
+    <button type="button" class="cat-btn" data-cat="Festival Greetings"><i class="ph-bold ph-confetti"></i> Festival Greetings</button>
+    <button type="button" class="cat-btn" data-cat="Educational Templates"><i class="ph-bold ph-graduation-cap"></i> Educational Templates</button>
+    <button type="button" class="cat-btn" data-cat="Restaurant Menus"><i class="ph-bold ph-fork-knife"></i> Restaurant Menus</button>
+    <button type="button" class="cat-btn" data-cat="Advertisements"><i class="ph-bold ph-megaphone"></i> Advertisements</button>
+    <button type="button" class="cat-btn" data-cat="Wallpapers"><i class="ph-bold ph-image"></i> Wallpapers</button>
+    <button type="button" class="cat-btn" data-cat="Photo Collages"><i class="ph-bold ph-collage"></i> Photo Collages</button>
+    <button type="button" class="cat-btn" data-cat="LinkedIn Posts"><i class="ph-bold ph-linkedin-logo"></i> LinkedIn Posts</button>
+    <button type="button" class="cat-btn" data-cat="Documents"><i class="ph-bold ph-file-text"></i> Documents</button>
+    <button type="button" class="cat-btn" data-cat="Spreadsheets"><i class="ph-bold ph-table"></i> Spreadsheets</button>
+    <button type="button" class="cat-btn" data-cat="Website Templates"><i class="ph-bold ph-browser"></i> Website Templates</button>
   </div>
 </div>
 
@@ -77,46 +95,183 @@
 <main id="main-content" class="page-body" style="padding-top: calc(var(--nav-height) + 46px);">
   <section class="page-hero-band">
     <div class="page-hero-inner">
-      <div>
-        <div class="page-hero-badge"><i class="ph-bold ph-compass"></i> Creative Library</div>
+      <div style="flex:1; min-width:260px;">
+        <div class="page-hero-badge"><i class="ph-bold ph-compass"></i> Template Discovery</div>
         <h1 class="page-hero-title" id="exploreTitle">All Templates</h1>
         <p class="page-hero-sub" id="exploreCount">Loading templates...</p>
+
+        <!-- Advanced Search with Suggestions & History -->
+        <div class="explore-search-wrap" id="exploreSearchWrap">
+          <div class="explore-search-box" role="search">
+            <i class="ph-bold ph-magnifying-glass" style="color:var(--text-muted);" aria-hidden="true"></i>
+            <input type="text" id="exploreSearchInput" placeholder="Search posters, pitch decks, resumes, logos..." aria-label="Search templates with suggestions" autocomplete="off">
+            <button type="button" id="exploreSearchClear" aria-label="Clear search" style="display:none; background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1rem; padding:4px;">
+              <i class="ph-bold ph-x-circle"></i>
+            </button>
+            <button type="button" id="exploreSearchBtn" class="hero-search-btn">Search</button>
+          </div>
+          <div class="search-suggestions-pop" id="searchSuggestionsPop" role="listbox" aria-label="Search suggestions and history"></div>
+        </div>
       </div>
-      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-        <select id="sortSelect" class="sort-select" aria-label="Sort templates">
-          <option value="newest">Newest First</option>
-          <option value="popular">Most Popular</option>
-          <option value="rating">Top Rated</option>
-        </select>
-        <a href="/upload.html" class="btn-primary btn-bouncy"><i class="ph-bold ph-plus"></i> Share Template</a>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="button" id="shareFilterBtn" class="btn-outline btn-bouncy">
+          <i class="ph-bold ph-share-network"></i> Share Filters
+        </button>
+        <a href="/upload.html" class="btn-primary btn-bouncy">
+          <i class="ph-bold ph-plus"></i> Share Template
+        </a>
       </div>
     </div>
   </section>
 
-  <div class="section">
-    <div class="gallery-grid" id="templatesContainer">
+  <!-- FILTER TOOLBAR -->
+  <div class="explore-toolbar">
+    <div class="filter-bar-card">
+      <div class="filter-group">
+        <label for="subcategorySelect" class="filter-label">Style</label>
+        <select id="subcategorySelect" class="sort-select" aria-label="Filter by subcategory">
+          <option value="">All Styles</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Colour</span>
+        <div class="color-filter-dots" id="colorFilterDots" role="group" aria-label="Filter by colour">
+          <button type="button" class="color-dot active" data-color="" title="All colours" aria-label="All colours" style="background:conic-gradient(#6142DB,#FFD35A,#75E2BF,#FF806E,#83D5FF);"></button>
+          <button type="button" class="color-dot" data-color="violet" title="Violet" aria-label="Violet" style="background:#6142DB;"></button>
+          <button type="button" class="color-dot" data-color="yellow" title="Yellow" aria-label="Yellow" style="background:#FFD35A;"></button>
+          <button type="button" class="color-dot" data-color="mint" title="Mint" aria-label="Mint" style="background:#75E2BF;"></button>
+          <button type="button" class="color-dot" data-color="coral" title="Coral" aria-label="Coral" style="background:#FF806E;"></button>
+          <button type="button" class="color-dot" data-color="sky" title="Sky" aria-label="Sky" style="background:#83D5FF;"></button>
+          <button type="button" class="color-dot" data-color="pink" title="Pink" aria-label="Pink" style="background:#FFB8D9;"></button>
+          <button type="button" class="color-dot" data-color="dark" title="Dark" aria-label="Dark" style="background:#201D38;"></button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="orientationSelect" class="filter-label">Orientation</label>
+        <select id="orientationSelect" class="sort-select" aria-label="Filter by orientation">
+          <option value="">Any</option>
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+          <option value="square">Square</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="formatSelect" class="filter-label">Format</label>
+        <select id="formatSelect" class="sort-select" aria-label="Filter by file format">
+          <option value="">All Formats</option>
+          <option value="PDF">PDF</option>
+          <option value="ZIP">ZIP</option>
+          <option value="PPTX">PPTX</option>
+          <option value="DOCX">DOCX</option>
+          <option value="XLSX">XLSX</option>
+          <option value="FIG">FIG</option>
+          <option value="SVG">SVG</option>
+          <option value="PNG">PNG</option>
+        </select>
+      </div>
+
+      <button type="button" id="editableToggle" class="editable-toggle" aria-pressed="false">
+        <i class="ph-bold ph-pencil-simple"></i> Editable Only
+      </button>
+
+      <button type="button" id="bookmarksToggle" class="editable-toggle" aria-pressed="false">
+        <i class="ph-bold ph-bookmark-simple"></i> Saved (<span id="savedCountBadge">0</span>)
+      </button>
+
+      <div class="filter-group">
+        <label for="sortSelect" class="filter-label">Sort</label>
+        <select id="sortSelect" class="sort-select" aria-label="Sort templates">
+          <option value="newest">Latest Uploads</option>
+          <option value="popular">Most Popular</option>
+          <option value="rating">Highest Rated</option>
+        </select>
+      </div>
+
+      <div class="view-toggle-group" role="group" aria-label="Layout view">
+        <button type="button" id="viewGridBtn" class="view-btn active" title="Grid view" aria-label="Grid view"><i class="ph-bold ph-squares-four"></i></button>
+        <button type="button" id="viewMasonryBtn" class="view-btn" title="Masonry view" aria-label="Masonry view"><i class="ph-bold ph-layout"></i></button>
+        <button type="button" id="viewListBtn" class="view-btn" title="List view" aria-label="List view"><i class="ph-bold ph-list-bullets"></i></button>
+      </div>
+    </div>
+
+    <div class="explore-results-meta">
+      <div class="active-filter-chips" id="activeFilterChips"></div>
+      <button type="button" id="clearFiltersBtn" class="btn-outline" style="display:none; font-size:0.8rem; padding:6px 14px;">
+        <i class="ph-bold ph-arrow-counter-clockwise"></i> Clear All Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN TEMPLATES GALLERY -->
+  <div class="section" style="padding-top: 24px;">
+    <div class="gallery-grid view-grid" id="templatesContainer">
       <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
       <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
       <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
       <div class="skeleton" style="aspect-ratio:4/3; border-radius:16px;"></div>
     </div>
+    <div id="infiniteScrollSentinel" style="height:24px; margin-top:16px;"></div>
   </div>
+
+  <!-- RECENTLY VIEWED TEMPLATES -->
+  <section class="section" id="exploreRecentlyViewedSection" style="display:none;">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Recently Viewed Templates</h2>
+        <p class="section-subtitle">Jump back into designs you inspected</p>
+      </div>
+    </div>
+    <div class="gallery-grid" id="exploreRecentlyViewedGrid"></div>
+  </section>
+
+  <!-- RELATED TEMPLATES -->
+  <section class="section" id="exploreRelatedSection" style="display:none;">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Related Templates</h2>
+        <p class="section-subtitle">More community templates you may like</p>
+      </div>
+    </div>
+    <div class="gallery-grid" id="exploreRelatedGrid"></div>
+  </section>
 </main>
+
+<!-- QUICK PREVIEW MODAL -->
+<div class="quick-modal-backdrop" id="quickPreviewModal" role="dialog" aria-modal="true" aria-labelledby="quickModalTitle">
+  <div class="quick-modal">
+    <button type="button" class="quick-modal-close" id="quickModalClose" aria-label="Close preview">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <div class="quick-modal-grid">
+      <div class="quick-modal-preview" id="quickModalPreview"></div>
+      <div>
+        <div class="page-hero-badge" id="quickModalCategory" style="margin-bottom:10px;">Category</div>
+        <h2 id="quickModalTitle" style="font-family:var(--font-display); font-size:1.6rem; font-weight:800; margin-bottom:8px;">Template Title</h2>
+        <p id="quickModalDesc" style="color:var(--text-secondary); font-size:0.92rem; line-height:1.6; margin-bottom:16px;"></p>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; font-size:0.84rem; font-weight:700; color:var(--text-secondary);">
+          <span id="quickModalCreator"><i class="ph-bold ph-user"></i> Creator</span>
+          <span id="quickModalFormat"><i class="ph-bold ph-file"></i> Format</span>
+          <span id="quickModalStats"><i class="ph-bold ph-cloud-arrow-down"></i> 0 downloads</span>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" id="quickModalDownload" class="btn-primary btn-bouncy"><i class="ph-bold ph-cloud-arrow-down"></i> Download</button>
+          <a href="#" id="quickModalDetailLink" class="btn-outline btn-bouncy"><i class="ph-bold ph-arrow-square-out"></i> Full Details</a>
+          <button type="button" id="quickModalFav" class="btn-outline btn-bouncy"><i class="ph-bold ph-bookmark-simple"></i> Save</button>
+          <a href="#" id="quickModalEditLink" class="btn-outline btn-bouncy" style="display:none; background:var(--color-sky); color:var(--color-ink);"><i class="ph-bold ph-pencil-simple"></i> Edit</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script src="/js/main.js"></script>
 <script type="module" src="/js/explore.js"></script>
 <script src="/js/footer-loader.js"></script>
-<script>
-  document.getElementById('navSearchInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      const q = e.target.value.trim();
-      if (q) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('search', q);
-        window.location.href = url.toString();
-      }
-    }
-  });
-</script>
 </body>
 </html>
