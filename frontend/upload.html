@@ -17,10 +17,9 @@
     <a href="/" class="nav-logo" aria-label="TemplateHub Home">
       <div class="nav-logo-icon" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
-          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
-          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
-          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+          <circle cx="12" cy="12" r="9" stroke="#FFBA47" stroke-width="2"/>
+          <circle cx="12" cy="12" r="5" stroke="#C9349B" stroke-width="2"/>
+          <circle cx="12" cy="12" r="2" fill="#FFBA47"/>
         </svg>
       </div>
       <span>TemplateHub</span>
@@ -67,15 +66,6 @@
         <h1 class="page-hero-title">Share a Template</h1>
         <p class="page-hero-sub">Help the community grow — upload your best presentations, designs, documents, or code starters.</p>
       </div>
-      <!-- 2D Paper-cut Studio Illustration -->
-      <svg width="110" height="84" viewBox="0 0 110 84" fill="none" aria-hidden="true">
-        <rect x="8" y="14" width="66" height="54" rx="12" fill="#83D5FF" stroke="#201D38" stroke-width="2.5"/>
-        <rect x="24" y="8" width="66" height="54" rx="12" fill="#FFFFFF" stroke="#201D38" stroke-width="2.5"/>
-        <path d="M57 44V24M57 24L49 32M57 24L65 32" stroke="#6142DB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="38" y="48" width="38" height="6" rx="3" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
-        <circle cx="92" cy="58" r="11" fill="#75E2BF" stroke="#201D38" stroke-width="2.5"/>
-        <path d="M88 58L91 61L97 55" stroke="#201D38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
     </div>
   </section>
 
@@ -133,6 +123,18 @@
         <div class="form-group">
           <label for="descInput">Description</label>
           <textarea id="descInput" name="description" class="form-control" rows="4" placeholder="Describe what makes this template great..." required></textarea>
+        </div>
+
+        <div id="uploadLivePreview" class="upload-live-preview" style="display:none;" aria-live="polite"></div>
+
+        <div id="uploadProgressWrap" class="upload-progress-wrap" style="display:none;">
+          <div class="upload-progress-header">
+            <span id="uploadProgressText">Uploading...</span>
+            <span id="uploadProgressPct">0%</span>
+          </div>
+          <div class="upload-progress-track">
+            <div id="uploadProgressBar" class="upload-progress-bar" style="width:0%;"></div>
+          </div>
         </div>
 
         <button type="submit" class="submit-btn btn-bouncy" id="submitBtn">

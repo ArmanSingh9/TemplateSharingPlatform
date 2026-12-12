@@ -58,7 +58,36 @@ async function initLocalDraftsPanel() {
                     isCloudOnly: true,
                 }));
 
-            const combined = [...localDrafts, ...cloudOnly, ...guestDrafts];
+            const combined = [...localDrafts, ...cloudOnly, ...guestDrafts].sort(
+                (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
+            );
+            const latestBanner = document.getElementById('latestDesignBanner');
+            if (latestBanner) {
+                if (!showingTrash && combined.length > 0) {
+                    const latest = combined[0];
+                    const latestHref = latest.isCloudOnly
+                        ? `/editor.html?cloudId=${encodeURIComponent(latest.cloudId)}`
+                        : `/editor.html?project=${encodeURIComponent(latest.id)}${latest.cloudId ? `&cloudId=${encodeURIComponent(latest.cloudId)}` : ''}`;
+                    const latestThumb = latest.thumb
+                        ? `<img src="${latest.thumb}" alt="${latest.title || 'Latest design'}">`
+                        : `<i class="ph-bold ph-paint-brush"></i>`;
+                    latestBanner.innerHTML = `
+                        <div class="latest-project-hero">
+                            <div class="latest-project-thumb">${latestThumb}</div>
+                            <div class="latest-project-info">
+                                <span class="latest-project-tag">Latest Design</span>
+                                <h2 class="latest-project-title">${latest.title || 'Untitled Design'}</h2>
+                                <p class="latest-project-meta">${latest.width || 1200} &times; ${latest.height || 800} px &bull; Edited ${formatRelativeTime(latest.updatedAt)}</p>
+                            </div>
+                            <a href="${latestHref}" class="btn-gold-primary btn-bouncy latest-resume-btn">
+                                <i class="ph-bold ph-play"></i> Resume
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    latestBanner.innerHTML = '';
+                }
+            }
             if (combined.length === 0) {
                 container.innerHTML = `
                     <div style="text-align:center; padding:36px 16px;">

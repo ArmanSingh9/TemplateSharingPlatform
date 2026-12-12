@@ -4299,8 +4299,345 @@ body {
   border: 1px solid rgba(246, 243, 250, 0.12);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   UNIFIED CONTROLS, STATES, AUTH, UPLOAD, MY PROJECTS, QUICK EDIT & 404
+   ═══════════════════════════════════════════════════════════════════════════ */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-coral);
+  outline-offset: 2px;
+}
+
+button:active:not(:disabled),
+.btn-bouncy:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.toast {
+  background: #181424;
+  color: var(--color-soft-white);
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  box-shadow: 0 12px 32px rgba(10, 8, 16, 0.65);
+}
+.toast.success {
+  border-color: rgba(117, 226, 191, 0.55);
+}
+.toast.error {
+  border-color: var(--color-coral);
+  background: #24141D;
+}
+
+/* Auth Pages with Tightly Cropped Homepage Lens Detail */
+.auth-wrapper {
+  background:
+    radial-gradient(circle at 75% 22%, rgba(123, 45, 143, 0.34), transparent 50%),
+    radial-gradient(circle at 18% 80%, rgba(59, 20, 107, 0.42), transparent 55%),
+    var(--color-midnight);
+  color: var(--color-soft-white);
+}
+
+.auth-card {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.14);
+  box-shadow: 0 20px 50px rgba(10, 8, 16, 0.65);
+  overflow: hidden;
+}
+.auth-forgot-link,
+.auth-footer a {
+  color: var(--color-gold) !important;
+  font-weight: 700;
+}
+.auth-footer {
+  color: var(--text-secondary);
+}
+
+.auth-lens-crop {
+  margin: -36px -32px 20px;
+  height: 112px;
+  overflow: hidden;
+  position: relative;
+  border-bottom: 1px solid rgba(243, 106, 120, 0.28);
+}
+.auth-lens-crop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 46%;
+  display: block;
+}
+.auth-lens-crop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 14, 24, 0.12) 0%, rgba(24, 20, 36, 0.92) 100%);
+}
+
+.auth-icon-badge {
+  background: linear-gradient(135deg, var(--color-purple), var(--color-magenta));
+  color: var(--color-soft-white);
+  border: 1px solid rgba(243, 106, 120, 0.45);
+  box-shadow: 0 6px 18px rgba(201, 52, 155, 0.35);
+}
+
+.auth-input,
+.form-control {
+  background: #211B33;
+  color: var(--color-soft-white);
+  border: 1px solid rgba(246, 243, 250, 0.16);
+}
+.auth-input:hover,
+.form-control:hover {
+  border-color: rgba(246, 243, 250, 0.28);
+}
+.auth-input:focus,
+.form-control:focus {
+  border-color: var(--color-coral);
+  box-shadow: 0 0 0 3px rgba(243, 106, 120, 0.2);
+}
+
+.auth-btn,
+.submit-btn {
+  background: var(--color-gold);
+  color: var(--color-midnight);
+  border: 1px solid var(--color-gold);
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(255, 186, 71, 0.28);
+}
+.auth-btn:hover:not(:disabled),
+.submit-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Upload Page: Real File Preview & Progress */
+.upload-card,
+.section-card,
+.dash-stat-card,
+.quick-edit-card {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.14);
+  box-shadow: 0 14px 36px rgba(10, 8, 16, 0.5);
+  color: var(--color-soft-white);
+}
+
+.drop-zone {
+  background: #211B33;
+  border: 1.5px dashed rgba(246, 243, 250, 0.24);
+  color: var(--color-soft-white);
+}
+.drop-zone.dragover,
+.drop-zone:hover,
+.drop-zone:focus-visible {
+  border-color: var(--color-coral);
+  background: rgba(123, 45, 143, 0.22);
+}
+
+.upload-live-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #14101E;
+  border: 1px solid rgba(243, 106, 120, 0.35);
+}
+.upload-preview-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #100E18;
+  flex-shrink: 0;
+}
+.upload-preview-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: rgba(123, 45, 143, 0.3);
+  color: var(--color-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+.upload-preview-meta {
+  min-width: 0;
+  flex: 1;
+}
+.upload-preview-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-soft-white);
+  overflow-wrap: anywhere;
+}
+.upload-preview-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.upload-progress-wrap {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #14101E;
+  border: 1px solid rgba(246, 243, 250, 0.14);
+}
+.upload-progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.upload-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #292140;
+  overflow: hidden;
+}
+.upload-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-purple), var(--color-coral), var(--color-gold));
+  transition: width 0.2s ease;
+}
+
+/* My Projects: Latest Design Hero & Long/Unicode Name Safety */
+.projects-owner-badge {
+  font-size: 0.74rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(123, 45, 143, 0.28);
+  border: 1px solid rgba(243, 106, 120, 0.4);
+  color: var(--color-soft-white);
+  margin-left: 8px;
+}
+
+.latest-project-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(59, 20, 107, 0.48), rgba(24, 20, 36, 0.96));
+  border: 1px solid rgba(243, 106, 120, 0.35);
+  flex-wrap: wrap;
+}
+.latest-project-thumb {
+  width: 84px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #120F1B;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.latest-project-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.latest-project-info {
+  flex: 1;
+  min-width: 180px;
+}
+.latest-project-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-coral);
+  margin-bottom: 4px;
+}
+.latest-project-title {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-soft-white);
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.latest-project-meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.my-template-row {
+  background: #211B33;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+}
+.my-template-row .delete-btn {
+  color: var(--text-secondary) !important;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(246, 243, 250, 0.12);
+}
+.my-template-row .delete-btn:hover {
+  color: var(--color-gold) !important;
+  border-color: rgba(243, 106, 120, 0.45);
+}
+.tmpl-title {
+  color: var(--color-soft-white);
+  overflow-wrap: anywhere;
+}
+.dash-stat-icon {
+  background: rgba(123, 45, 143, 0.28);
+  color: var(--color-gold);
+  border: 1px solid rgba(246, 243, 250, 0.14);
+}
+
+/* Quick Edit Live Preview Sticky on Desktop */
+@media (min-width: 900px) {
+  .detail-layout > div:first-child {
+    position: sticky;
+    top: calc(var(--nav-height) + 18px);
+    align-self: start;
+  }
+}
+
+/* 404 & Info Pages */
+.not-found-wrap {
+  color: var(--color-soft-white);
+}
+.nf-code {
+  background: linear-gradient(135deg, var(--color-magenta), var(--color-coral), var(--color-gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 28px 20px;
+  }
+  .auth-lens-crop {
+    margin: -28px -20px 18px;
+    height: 92px;
+  }
+  .latest-resume-btn {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card-layer-focus {
-    transition: none;
+  .card-layer-focus,
+  .upload-progress-bar,
+  .btn-bouncy {
+    transition: none !important;
   }
 }

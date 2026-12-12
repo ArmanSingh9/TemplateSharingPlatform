@@ -29,12 +29,15 @@ window.showToast = function(message, type = 'success') {
 
     container.appendChild(toast);
 
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px)';
-        toast.style.transition = 'all 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-    }, 3500);
+    // Keep error explanations visible until the user acts / dismisses
+    if (type !== 'error') {
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-8px)';
+            toast.style.transition = 'all 0.25s ease';
+            setTimeout(() => toast.remove(), 250);
+        }, 3500);
+    }
 };
 
 // ═══════════════════════════
@@ -312,8 +315,8 @@ function initMobileMenu() {
         height: 100%;
         background: var(--bg-surface);
         color: var(--text-primary);
-        border-left: var(--stroke-lg);
-        box-shadow: -8px 0 0 var(--border-ink);
+        border-left: 1px solid rgba(246, 243, 250, 0.14);
+        box-shadow: -12px 0 36px rgba(10, 8, 16, 0.72);
         padding: 24px;
         overflow-y: auto;
         transform: translateX(100%);
@@ -330,7 +333,13 @@ function initMobileMenu() {
     panel.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
             <a href="/" class="nav-logo" style="font-size:1.1rem;">
-                <div class="nav-logo-icon"><i class="ph-bold ph-squares-four"></i></div>
+                <div class="nav-logo-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke="#FFBA47" stroke-width="2"/>
+                    <circle cx="12" cy="12" r="5" stroke="#C9349B" stroke-width="2"/>
+                    <circle cx="12" cy="12" r="2" fill="#FFBA47"/>
+                  </svg>
+                </div>
                 TemplateHub
             </a>
             <button id="closeDrawer" aria-label="Close menu" style="background:var(--bg-surface-alt);border:var(--stroke-sm);border-radius:10px;cursor:pointer;font-size:1.25rem;color:var(--text-primary);padding:6px 8px;line-height:1;">
