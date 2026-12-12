@@ -730,7 +730,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (action === 'preview' && template) {
             openQuickModal(template);
         } else if (action === 'download') {
-            api.downloadTemplate(id);
+            if (template && (template.isStarter || String(id).startsWith('tpl-'))) {
+                const pngUrl = template.previewImage || await generateStarterPreview(template);
+                const a = document.createElement('a');
+                a.href = pngUrl;
+                a.download = `${(template.title || 'template').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } else {
+                api.downloadTemplate(id);
+            }
         }
     });
 
@@ -741,8 +751,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && modalBackdrop?.classList.contains('open')) closeQuickModal();
     });
-    modalDownload?.addEventListener('click', () => {
-        if (activeModalTemplate) api.downloadTemplate(activeModalTemplate._id);
+    modalDownload?.addEventListener('click', async () => {
+        if (!activeModalTemplate) return;
+        if (activeModalTemplate.isStarter || String(activeModalTemplate._id).startsWith('tpl-')) {
+            const pngUrl = activeModalTemplate.previewImage || await generateStarterPreview(activeModalTemplate);
+            const a = document.createElement('a');
+            a.href = pngUrl;
+            a.download = `${(activeModalTemplate.title || 'template').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } else {
+            api.downloadTemplate(activeModalTemplate._id);
+        }
     });
     modalFav?.addEventListener('click', () => {
         if (activeModalTemplate) toggleBookmark(activeModalTemplate._id);

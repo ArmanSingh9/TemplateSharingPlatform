@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Template = require('../models/Template');
 const Rating = require('../models/Rating');
 const fs = require('fs');
@@ -64,6 +65,9 @@ const getTemplates = async (req, res) => {
 // @route   GET /api/templates/:id
 const getTemplateById = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(404).json({ message: 'Template not found' });
+        }
         const template = await Template.findById(req.params.id)
             .populate('uploadedBy', 'name email');
             
@@ -118,6 +122,9 @@ const uploadTemplate = async (req, res) => {
 // @route   GET /api/templates/:id/download
 const downloadTemplate = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(404).json({ message: 'Template not found' });
+        }
         const template = await Template.findById(req.params.id);
         if (template) {
             // Increment download count
@@ -151,6 +158,9 @@ const rateTemplate = async (req, res) => {
             return res.status(400).json({ message: 'Rating must be between 1 and 5' });
         }
 
+        if (!mongoose.Types.ObjectId.isValid(templateId)) {
+            return res.status(404).json({ message: 'Template not found' });
+        }
         const template = await Template.findById(templateId);
         if (!template) {
             return res.status(404).json({ message: 'Template not found' });
@@ -184,6 +194,9 @@ const rateTemplate = async (req, res) => {
 // @route   DELETE /api/templates/:id
 const deleteTemplate = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(404).json({ message: 'Template not found' });
+        }
         const template = await Template.findById(req.params.id);
 
         if (!template) {
