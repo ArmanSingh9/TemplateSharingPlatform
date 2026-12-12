@@ -1,4 +1,4 @@
-import { saveProject } from './storage.js';
+import { saveProject } from '../storage/storage.js';
 
 export function bindEditorShortcuts({ canvasManager, history, titleInput, getProjectId, getPageManager }) {
     const panBtn = document.getElementById('panModeBtn');

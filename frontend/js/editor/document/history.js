@@ -1,5 +1,5 @@
-import { IMAGE_CUSTOM_PROPS } from './uploads.js';
-import { applyObjectLockState } from './layers.js';
+import { IMAGE_CUSTOM_PROPS } from '../storage/uploads.js';
+import { applyObjectLockState } from '../canvas/layers.js';
 
 export class HistoryManager {
     constructor(canvas, onStateChange) {

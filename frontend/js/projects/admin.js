@@ -1,11 +1,11 @@
-import api from './api.js';
-import { resolveAssetUrl } from './config.js';
+import api from '../shared/api.js';
+import { resolveAssetUrl } from '../shared/config.js';
 import {
     getCurrentOwnerKey, listDrafts, getDraftById, saveDraftSafe,
     trashDraft, deleteDraftPermanently,
-} from './editor/idbStorage.js';
-import { generateProjectId } from './editor/storage.js';
-import { syncLocalDraftToCloud, isSignedIn } from './editor/cloudSync.js';
+} from '../editor/storage/idbStorage.js';
+import { generateProjectId } from '../editor/storage/storage.js';
+import { syncLocalDraftToCloud, isSignedIn } from '../editor/storage/cloudSync.js';
 
 function formatRelativeTime(iso) {
     if (!iso) return 'Just now';

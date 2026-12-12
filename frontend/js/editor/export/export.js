@@ -1,5 +1,5 @@
-import { ensureFontsReadyForCanvas, loadFont } from './fonts.js';
-import { applyAdjustmentsToImage } from './adjustments.js';
+import { ensureFontsReadyForCanvas, loadFont } from '../tools/fonts.js';
+import { applyAdjustmentsToImage } from '../tools/adjustments.js';
 
 export function buildOrderedExportFilename(indexOneBased, pageName, ext) {
     const num = String(indexOneBased).padStart(2, '0');

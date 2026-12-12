@@ -1,7 +1,7 @@
-import api from './api.js';
-import { resolveAssetUrl } from './config.js';
-import { getStarterTemplates, generateStarterPreview } from './editor/starterTemplates.js';
-import { generateProjectId } from './editor/storage.js';
+import api from '../shared/api.js';
+import { resolveAssetUrl } from '../shared/config.js';
+import { getStarterTemplates, generateStarterPreview } from '../templates/starterTemplates.js';
+import { generateProjectId } from '../editor/storage/storage.js';
 
 const EDITABLE_FORMATS = new Set(['PPTX', 'PPT', 'DOCX', 'DOC', 'XLSX', 'XLS', 'FIG', 'PSD', 'AI', 'SVG', 'HTML', 'ZIP']);
 const HISTORY_KEY = 'templatehub_search_history';

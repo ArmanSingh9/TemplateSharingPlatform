@@ -1,5 +1,5 @@
-import { applyQuickEditsToCanvasJSON } from './starterTemplates.js';
-import { renderPageToDataUrl, computePhysicalMm } from './export.js';
+import { applyQuickEditsToCanvasJSON } from '../../templates/starterTemplates.js';
+import { renderPageToDataUrl, computePhysicalMm } from '../export/export.js';
 
 export function parseCsv(rawText = '') {
     const text = String(rawText || '').replace(/^\uFEFF/, '');

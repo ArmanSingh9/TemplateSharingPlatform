@@ -1,13 +1,13 @@
-import api from './api.js';
-import { resolveAssetUrl } from './config.js';
+import api from '../shared/api.js';
+import { resolveAssetUrl } from '../shared/config.js';
 import {
     getStarterTemplateById,
     generateStarterPreview,
     applyQuickEditsToCanvasJSON,
     renderCanvasJSONToDataUrl,
-} from './editor/starterTemplates.js';
-import { generateProjectId, saveProjectPayload } from './editor/storage.js';
-import { loadFont } from './editor/fonts.js';
+} from '../templates/starterTemplates.js';
+import { generateProjectId, saveProjectPayload } from '../editor/storage/storage.js';
+import { loadFont } from '../editor/tools/fonts.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('detailContainer');

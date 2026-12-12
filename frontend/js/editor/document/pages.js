@@ -1,7 +1,7 @@
-import { IMAGE_CUSTOM_PROPS } from './uploads.js';
-import { applyObjectLockState } from './layers.js';
-import { applyAdjustmentsToImage } from './adjustments.js';
-import { ensureFontsReadyForCanvas } from './fonts.js';
+import { IMAGE_CUSTOM_PROPS } from '../storage/uploads.js';
+import { applyObjectLockState } from '../canvas/layers.js';
+import { applyAdjustmentsToImage } from '../tools/adjustments.js';
+import { ensureFontsReadyForCanvas } from '../tools/fonts.js';
 
 export function generatePageId() {
     return `page-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;

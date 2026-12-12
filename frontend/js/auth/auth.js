@@ -1,5 +1,5 @@
-import api from './api.js';
-import { getRuntimeConfig } from './config.js';
+import api from '../shared/api.js';
+import { getRuntimeConfig } from '../shared/config.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('loginForm');

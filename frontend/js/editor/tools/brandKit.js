@@ -1,4 +1,4 @@
-import { getCurrentOwnerKey } from './idbStorage.js';
+import { getCurrentOwnerKey } from '../storage/idbStorage.js';
 import { loadFont } from './fonts.js';
 
 const BRAND_KITS_KEY = 'templatehub_brand_kits';

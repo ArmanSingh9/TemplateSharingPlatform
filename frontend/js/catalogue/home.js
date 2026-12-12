@@ -1,4 +1,4 @@
-import api from './api.js';
+import api from '../shared/api.js';
 
 const CATEGORY_META = [
     { name: 'Presentations', icon: 'ph-presentation-chart', color: 'var(--color-yellow)' },

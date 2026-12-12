@@ -1,4 +1,4 @@
-import api from '../api.js';
+import api from '../../shared/api.js';
 import { saveDraftSafe } from './idbStorage.js';
 
 export function isSignedIn() {

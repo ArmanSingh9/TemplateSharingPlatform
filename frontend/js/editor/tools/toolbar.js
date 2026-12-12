@@ -1,14 +1,14 @@
-import { saveProject, saveProjectToDevice, clearSavedProject } from './storage.js';
-import { saveAssetToIDB, listAssetsFromIDB } from './idbStorage.js';
-import { runExportJob, computePhysicalMm, renderPageToDataUrl } from './export.js';
+import { saveProject, saveProjectToDevice, clearSavedProject } from '../storage/storage.js';
+import { saveAssetToIDB, listAssetsFromIDB } from '../storage/idbStorage.js';
+import { runExportJob, computePhysicalMm, renderPageToDataUrl } from '../export/export.js';
 import { SMART_RESIZE_PRESETS, computeSmartResizedPage } from './smartResize.js';
 import {
     getSavedBrandKits, saveBrandKit, detectLegacyColors,
     applyBrandKitToCanvasJSON, ensureBrandKitFontsLoaded,
 } from './brandKit.js';
-import { getStarterTemplates, applyQuickEditsToCanvasJSON } from './starterTemplates.js';
+import { getStarterTemplates, applyQuickEditsToCanvasJSON } from '../../templates/starterTemplates.js';
 import { parseCsv, validateBulkRows, runBulkExportJob } from './bulkCreate.js';
-import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
+import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from '../document/pageSize.js';
 import {
     getAllFonts, getFavoriteFonts, toggleFavoriteFont,
     getRecentFonts, recordRecentFont, loadFont, registerCustomFontFile,
@@ -28,12 +28,12 @@ import {
 import {
     IMAGE_CUSTOM_PROPS, validateAndDecodeImageFile, loadProjectAssets, saveProjectAsset,
     applyImageCropAndFrame, replacePhotoPreservingFrame,
-} from './uploads.js';
+} from '../storage/uploads.js';
 import {
     DEFAULT_ADJUSTMENTS, ADJUSTMENT_SPECS, cloneAdjustments, applyAdjustmentsToImage,
 } from './adjustments.js';
 import { floodFillMask, composeCutoutImage } from './cutout.js';
-import { alignActiveObjects, distributeActiveObjects } from './align.js';
+import { alignActiveObjects, distributeActiveObjects } from '../canvas/align.js';
 import { ELEMENT_CATEGORIES, ELEMENTS_CATALOG } from './elements.js';
 
 function toHexColor(val, fallback = '#6142DB') {

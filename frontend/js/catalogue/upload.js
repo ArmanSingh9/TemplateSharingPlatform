@@ -1,4 +1,4 @@
-import api from './api.js';
+import api from '../shared/api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const uploadForm = document.getElementById('uploadForm');

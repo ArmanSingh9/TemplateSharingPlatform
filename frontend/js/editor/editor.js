@@ -1,16 +1,16 @@
-import { CanvasManager } from './canvasManager.js';
-import { HistoryManager } from './history.js';
-import { LayersPanel, applyObjectLockState } from './layers.js';
-import { GuidesManager } from './guides.js';
-import { PageManager, normalizePagesFromSaved } from './pages.js';
-import { ToolbarController } from './toolbar.js';
-import { saveProjectToDevice, loadProjectFromDevice, generateProjectId } from './storage.js';
-import { bindEditorShortcuts } from './shortcuts.js';
-import { getStarterTemplateById } from './starterTemplates.js';
-import { ensureFontsReadyForCanvas } from './fonts.js';
-import { applyAdjustmentsToImage } from './adjustments.js';
-import { syncLocalDraftToCloud, isSignedIn } from './cloudSync.js';
-import api from '../api.js';
+import { CanvasManager } from './canvas/canvasManager.js';
+import { HistoryManager } from './document/history.js';
+import { LayersPanel, applyObjectLockState } from './canvas/layers.js';
+import { GuidesManager } from './canvas/guides.js';
+import { PageManager, normalizePagesFromSaved } from './document/pages.js';
+import { ToolbarController } from './tools/toolbar.js';
+import { saveProjectToDevice, loadProjectFromDevice, generateProjectId } from './storage/storage.js';
+import { bindEditorShortcuts } from './tools/shortcuts.js';
+import { getStarterTemplateById } from '../templates/starterTemplates.js';
+import { ensureFontsReadyForCanvas } from './tools/fonts.js';
+import { applyAdjustmentsToImage } from './tools/adjustments.js';
+import { syncLocalDraftToCloud, isSignedIn } from './storage/cloudSync.js';
+import api from '../shared/api.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     if (!window.fabric) {
