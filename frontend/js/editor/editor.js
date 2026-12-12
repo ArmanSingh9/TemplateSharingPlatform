@@ -9,6 +9,8 @@ import { bindEditorShortcuts } from './shortcuts.js';
 import { getStarterTemplateById } from './starterTemplates.js';
 import { ensureFontsReadyForCanvas } from './fonts.js';
 import { applyAdjustmentsToImage } from './adjustments.js';
+import { syncLocalDraftToCloud, isSignedIn } from './cloudSync.js';
+import api from '../api.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     if (!window.fabric) {
@@ -18,6 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const urlParams = new URLSearchParams(window.location.search);
     const templateId = urlParams.get('template');
+    const cloudIdParam = urlParams.get('cloudId');
     let projectId = urlParams.get('project');
 
     if (!projectId) {
@@ -174,7 +177,51 @@ document.addEventListener('DOMContentLoaded', async () => {
     cm.canvas.on('selection:cleared', () => layers.render());
     titleInput?.addEventListener('change', scheduleAutosave);
 
-    const saved = await loadProjectFromDevice(projectId);
+    let saved = await loadProjectFromDevice(projectId);
+
+    if (!saved && cloudIdParam && isSignedIn()) {
+        try {
+            const cloudDoc = await api.getDesignById(cloudIdParam);
+            saved = {
+                id: projectId,
+                cloudId: cloudDoc._id,
+                cloudRevision: cloudDoc.revision,
+                title: cloudDoc.title,
+                width: cloudDoc.width,
+                height: cloudDoc.height,
+                thumb: cloudDoc.thumb,
+                pages: cloudDoc.pages,
+                activePageIndex: cloudDoc.activePageIndex,
+            };
+        } catch (err) {
+            window.showToast?.(err.message || 'Could not load cloud design', 'error');
+        }
+    }
+
+    document.getElementById('saveToCloudBtn')?.addEventListener('click', async () => {
+        if (!isSignedIn()) {
+            window.showToast?.('Sign in to save this draft to your account', 'error');
+            return;
+        }
+        setSaveStatus('Syncing to account...');
+        try {
+            const localRec = await saveProjectToDevice(cm, titleInput?.value, projectId, pageManager, { forceOverwrite: true });
+            const { cloudDesign } = await syncLocalDraftToCloud(localRec);
+            const url = new URL(window.location.href);
+            url.searchParams.set('cloudId', cloudDesign._id);
+            window.history.replaceState({}, '', url);
+            setSaveStatus('Saved to account');
+            window.showToast?.('Design & assets saved to your account!', 'success');
+        } catch (err) {
+            if (err.status === 409) {
+                setSaveStatus('Cloud conflict — local draft kept', true);
+                conflictModal?.classList.add('open');
+                return;
+            }
+            setSaveStatus('Sync failed — local draft kept', true);
+            window.showToast?.('Offline or sync failed. Local draft is safe on this device.', 'error');
+        }
+    });
 
     if (saved && (saved.canvasJSON || Array.isArray(saved.pages))) {
         currentRevision = saved.revision ?? null;

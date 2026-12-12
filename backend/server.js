@@ -47,8 +47,8 @@ app.use(cors({
 }));
 
 // ─── Middleware ──────────────────────────────────────────────────────────────
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
 // ─── Static uploads (local dev only — on Render use Cloudinary) ─────────────
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -56,6 +56,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // ─── API Routes ──────────────────────────────────────────────────────────────
 app.use('/api/auth',      require('./routes/authRoutes'));
 app.use('/api/templates', require('./routes/templateRoutes'));
+app.use('/api/designs',   require('./routes/designRoutes'));
 
 // Health check — useful for Render uptime monitoring
 app.get('/api', (req, res) => {

@@ -11,7 +11,12 @@ const api = {
 
     async handleResponse(res) {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Something went wrong');
+        if (!res.ok) {
+            const err = new Error(data.message || 'Something went wrong');
+            err.status = res.status;
+            err.data = data;
+            throw err;
+        }
         return data;
     },
 
@@ -97,6 +102,67 @@ const api = {
     async getMyTemplates() {
         const res = await fetch(`${API_URL}/templates/my/templates`, {
             headers: this.getHeaders()
+        });
+        return this.handleResponse(res);
+    },
+
+    // ─── PRIVATE CLOUD DESIGNS ───────────────────────────────────────────────
+    async getDesigns(trashed = false) {
+        const res = await fetch(`${API_URL}/designs?trashed=${trashed ? 'true' : 'false'}`, {
+            headers: this.getHeaders()
+        });
+        return this.handleResponse(res);
+    },
+
+    async getDesignById(id) {
+        const res = await fetch(`${API_URL}/designs/${id}`, {
+            headers: this.getHeaders()
+        });
+        return this.handleResponse(res);
+    },
+
+    async createDesign(payload) {
+        const res = await fetch(`${API_URL}/designs`, {
+            method: 'POST',
+            headers: this.getHeaders(),
+            body: JSON.stringify(payload)
+        });
+        return this.handleResponse(res);
+    },
+
+    async updateDesign(id, payload) {
+        const res = await fetch(`${API_URL}/designs/${id}`, {
+            method: 'PUT',
+            headers: this.getHeaders(),
+            body: JSON.stringify(payload)
+        });
+        return this.handleResponse(res);
+    },
+
+    async trashDesign(id, restore = false) {
+        const res = await fetch(`${API_URL}/designs/${id}/trash`, {
+            method: 'PUT',
+            headers: this.getHeaders(),
+            body: JSON.stringify({ restore })
+        });
+        return this.handleResponse(res);
+    },
+
+    async deleteDesignPermanently(id) {
+        const res = await fetch(`${API_URL}/designs/${id}`, {
+            method: 'DELETE',
+            headers: this.getHeaders()
+        });
+        return this.handleResponse(res);
+    },
+
+    async uploadDesignAsset(blob, filename = 'asset.png') {
+        const fd = new FormData();
+        fd.append('image', blob, filename);
+        const res = await fetch(`${API_URL}/designs/assets`, {
+            method: 'POST',
+            headers: this.getHeaders(true),
+            body: fd
         });
         return this.handleResponse(res);
     }

@@ -4,6 +4,7 @@ import {
     trashDraft, deleteDraftPermanently,
 } from './editor/idbStorage.js';
 import { generateProjectId } from './editor/storage.js';
+import { syncLocalDraftToCloud, isSignedIn } from './editor/cloudSync.js';
 
 function formatRelativeTime(iso) {
     if (!iso) return 'Just now';
@@ -30,12 +31,38 @@ async function initLocalDraftsPanel() {
 
     const renderDrafts = async () => {
         try {
-            const drafts = await listDrafts({ includeTrashed: showingTrash, ownerKey });
-            if (drafts.length === 0) {
+            const localDrafts = await listDrafts({ includeTrashed: showingTrash, ownerKey });
+            const guestDrafts = ownerKey !== 'guest' ? await listDrafts({ includeTrashed: showingTrash, ownerKey: 'guest' }) : [];
+            let cloudDesigns = [];
+            if (isSignedIn()) {
+                try {
+                    cloudDesigns = await api.getDesigns(showingTrash);
+                } catch {
+                    // Offline or remote unavailable — keep local drafts
+                }
+            }
+
+            const localByCloudId = new Map(localDrafts.filter((d) => d.cloudId).map((d) => [d.cloudId, d]));
+            const cloudOnly = cloudDesigns
+                .filter((cd) => !localByCloudId.has(cd._id))
+                .map((cd) => ({
+                    id: `cloud-${cd._id}`,
+                    cloudId: cd._id,
+                    title: cd.title,
+                    width: cd.width,
+                    height: cd.height,
+                    thumb: cd.thumb,
+                    pages: Array(cd.pagesCount || 1).fill(null),
+                    updatedAt: cd.updatedAt,
+                    isCloudOnly: true,
+                }));
+
+            const combined = [...localDrafts, ...cloudOnly, ...guestDrafts];
+            if (combined.length === 0) {
                 container.innerHTML = `
                     <div style="text-align:center; padding:36px 16px;">
                         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:14px;">
-                            ${showingTrash ? 'Trash is empty.' : 'No saved design drafts on this device yet.'}
+                            ${showingTrash ? 'Trash is empty.' : 'No saved design drafts yet.'}
                         </p>
                         ${!showingTrash ? `<a href="/editor.html" class="btn-outline btn-bouncy"><i class="ph-bold ph-paint-brush"></i> Create Your First Design</a>` : ''}
                     </div>
@@ -43,26 +70,34 @@ async function initLocalDraftsPanel() {
                 return;
             }
 
-            container.innerHTML = drafts.map((d) => {
+            container.innerHTML = combined.map((d) => {
                 const thumb = d.thumb
                     ? `<img src="${d.thumb}" alt="${d.title}">`
                     : `<i class="ph-bold ph-paint-brush" style="color:var(--color-violet);"></i>`;
                 const pagesCount = Array.isArray(d.pages) ? d.pages.length : 1;
+                const openHref = d.isCloudOnly
+                    ? `/editor.html?cloudId=${encodeURIComponent(d.cloudId)}`
+                    : `/editor.html?project=${encodeURIComponent(d.id)}${d.cloudId ? `&cloudId=${encodeURIComponent(d.cloudId)}` : ''}`;
+                const syncBadge = d.cloudId ? 'Cloud Synced' : (d.ownerKey === 'guest' ? 'Guest Draft' : 'Local Draft');
+
                 return `
                     <div class="my-template-row" data-draft-id="${d.id}">
                         <div class="tmpl-thumb">${thumb}</div>
                         <div class="tmpl-info">
                             <div class="tmpl-title">${d.title || 'Untitled Design'}</div>
-                            <div class="tmpl-meta">${pagesCount} page${pagesCount !== 1 ? 's' : ''} &bull; ${d.width}&times;${d.height} px &bull; Edited ${formatRelativeTime(d.updatedAt)}</div>
+                            <div class="tmpl-meta">${syncBadge} &bull; ${pagesCount} page${pagesCount !== 1 ? 's' : ''} &bull; ${d.width}&times;${d.height} px &bull; Edited ${formatRelativeTime(d.updatedAt)}</div>
                         </div>
                         ${!showingTrash ? `
-                            <a href="/editor.html?project=${encodeURIComponent(d.id)}" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;">Open</a>
-                            <button type="button" class="delete-btn" style="color:var(--text-primary);" data-d-act="rename" data-id="${d.id}" title="Rename"><i class="ph-bold ph-pencil-simple"></i></button>
-                            <button type="button" class="delete-btn" style="color:var(--color-violet);" data-d-act="dup" data-id="${d.id}" title="Duplicate"><i class="ph-bold ph-copy"></i></button>
-                            <button type="button" class="delete-btn" data-d-act="trash" data-id="${d.id}" title="Move to Trash"><i class="ph-bold ph-trash"></i></button>
+                            <a href="${openHref}" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;">Open</a>
+                            ${!d.cloudId && isSignedIn() ? `<button type="button" class="btn-primary" style="padding:6px 12px; font-size:0.78rem;" data-d-act="cloud" data-id="${d.id}">Save to my account</button>` : ''}
+                            ${!d.isCloudOnly ? `
+                                <button type="button" class="delete-btn" style="color:var(--text-primary);" data-d-act="rename" data-id="${d.id}" title="Rename"><i class="ph-bold ph-pencil-simple"></i></button>
+                                <button type="button" class="delete-btn" style="color:var(--color-violet);" data-d-act="dup" data-id="${d.id}" title="Duplicate"><i class="ph-bold ph-copy"></i></button>
+                            ` : ''}
+                            <button type="button" class="delete-btn" data-d-act="trash" data-id="${d.id}" data-cloud-id="${d.cloudId || ''}" title="Move to Trash"><i class="ph-bold ph-trash"></i></button>
                         ` : `
-                            <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;" data-d-act="restore" data-id="${d.id}">Restore</button>
-                            <button type="button" class="delete-btn" data-d-act="purge" data-id="${d.id}" title="Delete Forever"><i class="ph-bold ph-x"></i></button>
+                            <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.78rem;" data-d-act="restore" data-id="${d.id}" data-cloud-id="${d.cloudId || ''}">Restore</button>
+                            <button type="button" class="delete-btn" data-d-act="purge" data-id="${d.id}" data-cloud-id="${d.cloudId || ''}" title="Delete Forever"><i class="ph-bold ph-x"></i></button>
                         `}
                     </div>
                 `;
@@ -72,11 +107,29 @@ async function initLocalDraftsPanel() {
                 btn.addEventListener('click', async () => {
                     const act = btn.getAttribute('data-d-act');
                     const id = btn.getAttribute('data-id');
-                    if (act === 'rename') {
+                    const cloudId = btn.getAttribute('data-cloud-id');
+                    if (act === 'cloud') {
+                        const existing = await getDraftById(id);
+                        if (!existing) return;
+                        btn.disabled = true;
+                        btn.textContent = 'Uploading...';
+                        try {
+                            await syncLocalDraftToCloud(existing);
+                            window.showToast?.('Saved to your account!', 'success');
+                            renderDrafts();
+                        } catch (err) {
+                            window.showToast?.(err.message || 'Cloud sync failed — local draft kept', 'error');
+                            btn.disabled = false;
+                            btn.textContent = 'Save to my account';
+                        }
+                    } else if (act === 'rename') {
                         const existing = await getDraftById(id);
                         const nextName = prompt('Rename design:', existing?.title || 'Untitled Design');
                         if (nextName && nextName.trim()) {
                             await saveDraftSafe({ ...existing, title: nextName.trim() }, { forceOverwrite: true });
+                            if (existing.cloudId && isSignedIn()) {
+                                api.updateDesign(existing.cloudId, { title: nextName.trim(), forceOverwrite: true }).catch(() => {});
+                            }
                             window.showToast?.('Design renamed', 'success');
                             renderDrafts();
                         }
@@ -86,6 +139,7 @@ async function initLocalDraftsPanel() {
                             await saveDraftSafe({
                                 ...JSON.parse(JSON.stringify(existing)),
                                 id: generateProjectId(),
+                                cloudId: null,
                                 title: `${existing.title} (Copy)`,
                                 revision: 0,
                             }, { forceOverwrite: true });
@@ -93,16 +147,19 @@ async function initLocalDraftsPanel() {
                             renderDrafts();
                         }
                     } else if (act === 'trash') {
-                        await trashDraft(id, false);
+                        if (!id.startsWith('cloud-')) await trashDraft(id, false);
+                        if (cloudId && isSignedIn()) await api.trashDesign(cloudId, false).catch(() => {});
                         window.showToast?.('Moved to Trash', 'success');
                         renderDrafts();
                     } else if (act === 'restore') {
-                        await trashDraft(id, true);
+                        if (!id.startsWith('cloud-')) await trashDraft(id, true);
+                        if (cloudId && isSignedIn()) await api.trashDesign(cloudId, true).catch(() => {});
                         window.showToast?.('Restored from Trash', 'success');
                         renderDrafts();
                     } else if (act === 'purge') {
                         if (confirm('Delete this draft permanently?')) {
-                            await deleteDraftPermanently(id);
+                            if (!id.startsWith('cloud-')) await deleteDraftPermanently(id);
+                            if (cloudId && isSignedIn()) await api.deleteDesignPermanently(cloudId).catch(() => {});
                             window.showToast?.('Deleted permanently', 'success');
                             renderDrafts();
                         }
