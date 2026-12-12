@@ -18,6 +18,9 @@ export const IMAGE_CUSTOM_PROPS = [
     'cutoutMask',
     'locked',
     'visible',
+    'layoutAnchor',
+    'layoutScaleMode',
+    'focalPoint',
 ];
 
 export function validateAndDecodeImageFile(file) {

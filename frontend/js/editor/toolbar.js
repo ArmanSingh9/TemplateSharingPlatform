@@ -1,6 +1,7 @@
 import { saveProject, saveProjectToDevice, clearSavedProject } from './storage.js';
 import { saveAssetToIDB, listAssetsFromIDB } from './idbStorage.js';
-import { runExportJob, computePhysicalMm } from './export.js';
+import { runExportJob, computePhysicalMm, renderPageToDataUrl } from './export.js';
+import { SMART_RESIZE_PRESETS, computeSmartResizedPage } from './smartResize.js';
 import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
 import {
     getAllFonts, getFavoriteFonts, toggleFavoriteFont,
@@ -61,6 +62,7 @@ export class ToolbarController {
         this._bindAlignAndGroupControls();
         this._bindElementsAndPen();
         this._bindExportPanel();
+        this._bindSmartResizeModal();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -317,6 +319,10 @@ export class ToolbarController {
             propStroke.value = toHexColor(obj.stroke, '#201D38');
             const swIn = document.getElementById('propStrokeWidth');
             if (swIn) swIn.value = Math.round(obj.strokeWidth || 0);
+            const ancSel = document.getElementById('propLayoutAnchor');
+            if (ancSel) ancSel.value = obj.layoutAnchor || 'center';
+            const sclSel = document.getElementById('propScaleMode');
+            if (sclSel) sclSel.value = obj.layoutScaleMode || 'auto';
             const repWrap = document.getElementById('replaceImageWrap');
             if (repWrap) repWrap.style.display = obj.type === 'image' ? 'flex' : 'none';
             if (obj.type === 'image') {
@@ -1352,6 +1358,94 @@ export class ToolbarController {
 
         document.getElementById('layerDupBtn')?.addEventListener('click', () => {
             this.cm.duplicateActive();
+        });
+
+        document.getElementById('propLayoutAnchor')?.addEventListener('change', (e) => {
+            const active = this.canvas.getActiveObject();
+            if (!active) return;
+            active.set('layoutAnchor', e.target.value);
+            this.history.pushState();
+        });
+        document.getElementById('propScaleMode')?.addEventListener('change', (e) => {
+            const active = this.canvas.getActiveObject();
+            if (!active) return;
+            active.set('layoutScaleMode', e.target.value);
+            this.history.pushState();
+        });
+    }
+
+    _bindSmartResizeModal() {
+        const modal = document.getElementById('smartResizeModal');
+        const openBtn = document.getElementById('openSmartResizeBtn');
+        const closeBtn = document.getElementById('closeSmartResizeModal');
+        const cancelBtn = document.getElementById('smartResizeCancelBtn');
+        const addBtn = document.getElementById('smartResizeAddSelectedBtn');
+        const gridEl = document.getElementById('smartResizePreviewsGrid');
+        if (!modal || !gridEl) return;
+
+        let generatedResults = [];
+
+        const closeModal = () => modal.classList.remove('open');
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+
+        openBtn?.addEventListener('click', async () => {
+            if (this.pageManager) this.pageManager.syncCurrentPageSnapshot(false);
+            const sourcePage = this.pageManager
+                ? this.pageManager.pages[this.pageManager.activeIndex]
+                : {
+                    name: 'Page 1',
+                    width: this.cm.logicalWidth,
+                    height: this.cm.logicalHeight,
+                    canvasJSON: this.canvas.toJSON(),
+                };
+
+            generatedResults = SMART_RESIZE_PRESETS.map((preset) => {
+                const res = computeSmartResizedPage(sourcePage, preset.width, preset.height, `${sourcePage.name} (${preset.name})`);
+                return { preset, ...res, thumbUrl: '' };
+            });
+
+            gridEl.innerHTML = generatedResults.map((item, idx) => `
+                <label class="ed-smart-card">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                        <span style="font-weight:800; font-size:0.84rem;">
+                            <input type="checkbox" value="${idx}" ${idx < 3 ? 'checked' : ''}> ${item.preset.name}
+                        </span>
+                        <span style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">${item.preset.width}&times;${item.preset.height}</span>
+                    </div>
+                    <div class="ed-smart-thumb" id="smartThumb_${idx}"><span style="font-size:0.75rem; color:var(--text-muted);">Rendering preview...</span></div>
+                    ${item.warnings.length > 0 ? `<div class="ed-smart-warn">${item.warnings[0]}</div>` : ''}
+                </label>
+            `).join('');
+
+            modal.classList.add('open');
+
+            for (let i = 0; i < generatedResults.length; i++) {
+                const url = await renderPageToDataUrl(generatedResults[i].page, { format: 'png', quality: 0.85 });
+                generatedResults[i].page.thumb = url;
+                const box = document.getElementById(`smartThumb_${i}`);
+                if (box && url) box.innerHTML = `<img src="${url}" alt="${generatedResults[i].preset.name}">`;
+            }
+        });
+
+        addBtn?.addEventListener('click', async () => {
+            const checkedIdxs = Array.from(gridEl.querySelectorAll('input[type="checkbox"]:checked')).map((c) => Number(c.value));
+            if (checkedIdxs.length === 0) {
+                window.showToast?.('Select at least one format to add', 'error');
+                return;
+            }
+            if (!this.pageManager) return;
+
+            this.pageManager.syncCurrentPageSnapshot(true);
+            checkedIdxs.forEach((idx) => {
+                const item = generatedResults[idx];
+                if (item) this.pageManager.pages.push(item.page);
+            });
+            await this.pageManager.switchToPage(this.pageManager.pages.length - 1);
+            this.history.pushState();
+            this.pageManager.renderStrip();
+            closeModal();
+            window.showToast?.(`Added ${checkedIdxs.length} smart-resized page${checkedIdxs.length !== 1 ? 's' : ''}!`, 'success');
         });
     }
 
