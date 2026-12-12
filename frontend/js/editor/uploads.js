@@ -16,6 +16,8 @@ export const IMAGE_CUSTOM_PROPS = [
     'frameShape',
     'photoAdjustments',
     'cutoutMask',
+    'locked',
+    'visible',
 ];
 
 export function validateAndDecodeImageFile(file) {

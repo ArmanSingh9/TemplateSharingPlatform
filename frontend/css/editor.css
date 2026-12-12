@@ -1117,3 +1117,51 @@
 @media (max-width: 720px) {
   .ed-cutout-sliders { grid-template-columns: 1fr 1fr; }
 }
+
+/* Extended Layers Panel */
+.ed-layer-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.ed-layer-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-ink);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+.ed-layer-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ed-layer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+.ed-layer-item.is-hidden {
+  opacity: 0.5;
+}
+.ed-layer-item.drag-over {
+  border-color: var(--color-violet);
+  background: var(--color-violet-soft);
+}
+.ed-layer-rename-input {
+  width: 100%;
+  padding: 2px 5px;
+  border: var(--stroke-sm);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}

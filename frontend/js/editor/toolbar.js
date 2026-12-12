@@ -25,6 +25,7 @@ import {
     DEFAULT_ADJUSTMENTS, ADJUSTMENT_SPECS, cloneAdjustments, applyAdjustmentsToImage,
 } from './adjustments.js';
 import { floodFillMask, composeCutoutImage } from './cutout.js';
+import { alignActiveObjects, distributeActiveObjects } from './align.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -53,6 +54,7 @@ export class ToolbarController {
         this._bindRightPanel();
         this._bindAdjustPhotoControls();
         this._bindCutoutTool();
+        this._bindAlignAndGroupControls();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -1275,6 +1277,49 @@ export class ToolbarController {
         syncInputs();
         renderGradientUI();
         refreshAllLists();
+    }
+
+    _bindAlignAndGroupControls() {
+        document.querySelectorAll('[data-align]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const rel = document.getElementById('alignRelativeSelect')?.value || 'page';
+                if (alignActiveObjects(this.cm, btn.getAttribute('data-align'), rel)) {
+                    this.history.pushState();
+                }
+            });
+        });
+
+        document.getElementById('distHBtn')?.addEventListener('click', () => {
+            if (distributeActiveObjects(this.cm, 'h')) this.history.pushState();
+            else window.showToast?.('Select 3+ unlocked objects to space evenly', 'error');
+        });
+        document.getElementById('distVBtn')?.addEventListener('click', () => {
+            if (distributeActiveObjects(this.cm, 'v')) this.history.pushState();
+            else window.showToast?.('Select 3+ unlocked objects to space evenly', 'error');
+        });
+
+        document.getElementById('layerGroupBtn')?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'activeSelection') return;
+            const grp = active.toGroup();
+            grp.set('layerName', 'Group');
+            this.canvas.requestRenderAll();
+            this.history.pushState();
+            this.layers.render();
+        });
+
+        document.getElementById('layerUngroupBtn')?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'group') return;
+            active.toActiveSelection();
+            this.canvas.requestRenderAll();
+            this.history.pushState();
+            this.layers.render();
+        });
+
+        document.getElementById('layerDupBtn')?.addEventListener('click', () => {
+            this.cm.duplicateActive();
+        });
     }
 
     _bindCutoutTool() {

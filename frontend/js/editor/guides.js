@@ -236,6 +236,22 @@ export class GuidesManager {
                         obj.set('top', g.pos);
                         showSmartLine('h', g.pos);
                     }
+                // Snap to other unlocked objects' edges & centers
+                this.canvas.getObjects().forEach((other) => {
+                    if (other === obj || other.visible === false) return;
+                    const ow = other.getScaledWidth();
+                    const oh = other.getScaledHeight();
+                    const ox = other.left || 0;
+                    const oy = other.top || 0;
+                    const ocx = ox + ow / 2;
+                    const ocy = oy + oh / 2;
+
+                    if (Math.abs((obj.left || 0) - ox) < thresh) { obj.set('left', ox); showSmartLine('v', ox); }
+                    if (Math.abs(cx - ocx) < thresh) { obj.set('left', ocx - w / 2); showSmartLine('v', ocx); }
+                    if (Math.abs((obj.left || 0) + w - (ox + ow)) < thresh) { obj.set('left', ox + ow - w); showSmartLine('v', ox + ow); }
+                    if (Math.abs((obj.top || 0) - oy) < thresh) { obj.set('top', oy); showSmartLine('h', oy); }
+                    if (Math.abs(cy - ocy) < thresh) { obj.set('top', ocy - h / 2); showSmartLine('h', ocy); }
+                    if (Math.abs((obj.top || 0) + h - (oy + oh)) < thresh) { obj.set('top', oy + oh - h); showSmartLine('h', oy + oh); }
                 });
             }
         });

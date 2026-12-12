@@ -40,6 +40,18 @@ export function bindEditorShortcuts({ canvasManager, history, titleInput, getPro
         } else if (e.key === 'Delete' || e.key === 'Backspace') {
             e.preventDefault();
             canvasManager.deleteActive();
+        } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+            const active = canvasManager.canvas.getActiveObject();
+            if (!active || active.locked) return;
+            e.preventDefault();
+            const step = e.shiftKey ? 10 : 1;
+            if (e.key === 'ArrowLeft') active.set('left', (active.left || 0) - step);
+            if (e.key === 'ArrowRight') active.set('left', (active.left || 0) + step);
+            if (e.key === 'ArrowUp') active.set('top', (active.top || 0) - step);
+            if (e.key === 'ArrowDown') active.set('top', (active.top || 0) + step);
+            active.setCoords();
+            canvasManager.canvas.requestRenderAll();
+            history.pushState();
         } else if (e.code === 'Space' && !canvasManager.panMode) {
             e.preventDefault();
             canvasManager.setPanMode(true);

@@ -1,4 +1,5 @@
 import { IMAGE_CUSTOM_PROPS } from './uploads.js';
+import { applyObjectLockState } from './layers.js';
 
 export class HistoryManager {
     constructor(canvas, onStateChange) {
@@ -50,6 +51,9 @@ export class HistoryManager {
     _restore(snapshot) {
         this.isRestoring = true;
         this.canvas.loadFromJSON(snapshot, () => {
+            this.canvas.getObjects().forEach((o) => {
+                if (o.locked) applyObjectLockState(o, true);
+            });
             this.canvas.requestRenderAll();
             this.isRestoring = false;
             this._notify();

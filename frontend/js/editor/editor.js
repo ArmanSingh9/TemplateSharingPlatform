@@ -1,6 +1,6 @@
 import { CanvasManager } from './canvasManager.js';
 import { HistoryManager } from './history.js';
-import { LayersPanel } from './layers.js';
+import { LayersPanel, applyObjectLockState } from './layers.js';
 import { GuidesManager } from './guides.js';
 import { ToolbarController } from './toolbar.js';
 import { loadProject, saveProject, generateProjectId } from './storage.js';
@@ -98,6 +98,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             await ensureFontsReadyForCanvas(cm.canvas);
             cm.canvas.getObjects().forEach((obj) => {
+                if (obj.locked) applyObjectLockState(obj, true);
                 if (obj.type === 'image' && obj.photoAdjustments) {
                     applyAdjustmentsToImage(obj);
                 }

@@ -277,7 +277,14 @@
 
       <!-- LAYERS TAB -->
       <div class="ed-tab-pane" data-pane="layers">
-        <h2 class="ed-panel-title">Layers</h2>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:10px;">
+          <h2 class="ed-panel-title" style="margin:0;">Layers</h2>
+          <div style="display:flex; gap:4px;">
+            <button type="button" id="layerGroupBtn" class="ed-icon-btn" style="width:28px;height:28px;" title="Group Selected" aria-label="Group Selected" disabled><i class="ph-bold ph-intersect"></i></button>
+            <button type="button" id="layerUngroupBtn" class="ed-icon-btn" style="width:28px;height:28px;" title="Ungroup" aria-label="Ungroup" disabled><i class="ph-bold ph-unite-square"></i></button>
+            <button type="button" id="layerDupBtn" class="ed-icon-btn" style="width:28px;height:28px;" title="Duplicate Selected" aria-label="Duplicate Selected"><i class="ph-bold ph-copy"></i></button>
+          </div>
+        </div>
         <div id="layersList" class="ed-layers-list"></div>
       </div>
 
@@ -561,6 +568,27 @@
         <button type="button" id="deleteObjBtn" class="ed-btn ed-btn-danger" style="flex:1;" title="Delete (Del)">
           <i class="ph-bold ph-trash"></i> Delete
         </button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border-subtle); margin:4px 0;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <h3 class="ed-sub-title" style="margin:0;">Align &amp; Space</h3>
+        <select id="alignRelativeSelect" class="ed-dims-select" style="height:26px; font-size:0.72rem;" aria-label="Align relative to">
+          <option value="page">Page</option>
+          <option value="selection">Selection</option>
+        </select>
+      </div>
+      <div class="ed-btn-strip">
+        <button type="button" class="ed-mini-toggle" data-align="left" title="Align Left"><i class="ph-bold ph-align-left"></i></button>
+        <button type="button" class="ed-mini-toggle" data-align="center" title="Align Center"><i class="ph-bold ph-align-center-horizontal"></i></button>
+        <button type="button" class="ed-mini-toggle" data-align="right" title="Align Right"><i class="ph-bold ph-align-right"></i></button>
+        <button type="button" class="ed-mini-toggle" data-align="top" title="Align Top"><i class="ph-bold ph-align-top"></i></button>
+        <button type="button" class="ed-mini-toggle" data-align="middle" title="Align Middle"><i class="ph-bold ph-align-center-vertical"></i></button>
+        <button type="button" class="ed-mini-toggle" data-align="bottom" title="Align Bottom"><i class="ph-bold ph-align-bottom"></i></button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" id="distHBtn" class="ed-btn" style="flex:1; font-size:0.72rem;">Space H</button>
+        <button type="button" id="distVBtn" class="ed-btn" style="flex:1; font-size:0.72rem;">Space V</button>
       </div>
     </div>
   </aside>
