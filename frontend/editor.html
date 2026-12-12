@@ -83,6 +83,10 @@
         <i class="ph-bold ph-paint-bucket"></i>
         <span>Backgrounds</span>
       </button>
+      <button type="button" class="ed-rail-tab" data-tab="colors" role="tab" aria-selected="false">
+        <i class="ph-bold ph-palette"></i>
+        <span>Colours</span>
+      </button>
       <button type="button" class="ed-rail-tab" data-tab="layers" role="tab" aria-selected="false">
         <i class="ph-bold ph-stack"></i>
         <span>Layers</span>
@@ -180,6 +184,95 @@
         <button type="button" id="transparentBgBtn" class="ed-btn" style="width:100%; margin-top:12px;">
           <i class="ph-bold ph-checkerboard"></i> Transparent Background
         </button>
+      </div>
+
+      <!-- COLOURS & GRADIENTS TAB -->
+      <div class="ed-tab-pane" data-pane="colors">
+        <h2 class="ed-panel-title">Colour Studio</h2>
+
+        <div class="ed-prop-field" style="margin-bottom:10px;">
+          <label for="csTargetSelect">Apply To</label>
+          <select id="csTargetSelect" class="ed-dims-select" style="height:34px;">
+            <option value="fill">Fill (Text / Shape / SVG)</option>
+            <option value="stroke">Border / Stroke</option>
+            <option value="shadow">Shadow</option>
+            <option value="background">Canvas Background</option>
+          </select>
+        </div>
+
+        <div class="ed-cs-picker-row">
+          <input type="color" id="csNativePicker" value="#6142DB" aria-label="Interactive colour picker">
+          <input type="text" id="csHexInput" value="#6142DB" maxlength="9" aria-label="HEX colour">
+          <button type="button" id="csEyedropperBtn" class="ed-icon-btn" title="Eyedropper"><i class="ph-bold ph-eyedropper"></i></button>
+          <button type="button" id="csSaveFavBtn" class="ed-icon-btn" title="Favourite Colour"><i class="ph-bold ph-heart"></i></button>
+        </div>
+
+        <div class="ed-cs-tri">
+          <div class="ed-prop-field"><label for="csR">R</label><input type="number" id="csR" min="0" max="255" value="97"></div>
+          <div class="ed-prop-field"><label for="csG">G</label><input type="number" id="csG" min="0" max="255" value="66"></div>
+          <div class="ed-prop-field"><label for="csB">B</label><input type="number" id="csB" min="0" max="255" value="219"></div>
+        </div>
+        <div class="ed-cs-tri">
+          <div class="ed-prop-field"><label for="csH">H</label><input type="number" id="csH" min="0" max="360" value="252"></div>
+          <div class="ed-prop-field"><label for="csS">S%</label><input type="number" id="csS" min="0" max="100" value="68"></div>
+          <div class="ed-prop-field"><label for="csL">L%</label><input type="number" id="csL" min="0" max="100" value="56"></div>
+        </div>
+
+        <div class="ed-prop-field" style="margin-top:6px;">
+          <label for="csAlpha">Alpha (<span id="csAlphaVal">100%</span>)</label>
+          <input type="range" id="csAlpha" min="0" max="100" value="100">
+        </div>
+
+        <div id="csContrastBadge" class="ed-contrast-badge">Contrast vs BG: 6.12:1 (AA)</div>
+
+        <h3 class="ed-sub-title">Document Colours</h3>
+        <div id="docColorsRow" class="ed-swatch-row"></div>
+
+        <h3 class="ed-sub-title">Recent &amp; Favourite Colours</h3>
+        <div id="recentColorsRow" class="ed-swatch-row"></div>
+        <div id="favColorsRow" class="ed-swatch-row" style="margin-top:6px;"></div>
+
+        <h3 class="ed-sub-title">Harmonies (Comp / Analog / Mono)</h3>
+        <div id="harmoniesBox" class="ed-harmonies-box"></div>
+
+        <h3 class="ed-sub-title">Gradients</h3>
+        <div id="gradPreviewBar" class="ed-grad-preview"></div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <select id="gradTypeSelect" class="ed-dims-select" style="flex:1; height:32px;">
+            <option value="linear">Linear</option>
+            <option value="radial">Radial</option>
+          </select>
+          <input type="number" id="gradAngleInput" value="135" min="0" max="360" style="width:64px; padding:4px 6px; border:var(--stroke-sm); border-radius:6px; font-weight:700;" aria-label="Gradient angle">
+        </div>
+        <div id="gradStopsList" class="ed-grad-stops"></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" id="addGradStopBtn" class="ed-btn" style="flex:1; font-size:0.74rem;">+ Stop</button>
+          <button type="button" id="applyGradBtn" class="ed-btn ed-btn-primary" style="flex:1; font-size:0.74rem;">Apply Gradient</button>
+        </div>
+        <div id="gradPresetsList" class="ed-swatch-row" style="margin-top:8px;"></div>
+
+        <h3 class="ed-sub-title">Palettes &amp; Brand Colours</h3>
+        <div id="palettesContainer" class="ed-palettes-list"></div>
+        <button type="button" id="saveBrandPaletteBtn" class="ed-btn" style="width:100%; margin-top:6px; font-size:0.74rem;">+ Save Current Doc as Brand Palette</button>
+
+        <h3 class="ed-sub-title">Extract from Photo</h3>
+        <label class="ed-btn" style="width:100%; font-size:0.74rem;">
+          <i class="ph-bold ph-image"></i> Extract Photo Palette
+          <input type="file" id="extractPhotoInput" accept="image/*" style="display:none;">
+        </label>
+        <div id="photoPaletteRow" class="ed-swatch-row" style="margin-top:6px;"></div>
+
+        <h3 class="ed-sub-title">Replace Colour</h3>
+        <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+          <input type="color" id="replaceFromColor" value="#6142DB" aria-label="From colour">
+          <i class="ph-bold ph-arrow-right"></i>
+          <input type="color" id="replaceToColor" value="#FF806E" aria-label="To colour">
+          <select id="replaceScopeSelect" class="ed-dims-select" style="flex:1; height:30px;">
+            <option value="document">Entire Design</option>
+            <option value="selection">Selected Only</option>
+          </select>
+        </div>
+        <button type="button" id="runReplaceColorBtn" class="ed-btn" style="width:100%; font-size:0.74rem;">Replace Colour</button>
       </div>
 
       <!-- LAYERS TAB -->

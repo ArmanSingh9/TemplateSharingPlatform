@@ -925,3 +925,123 @@
   background: var(--color-yellow);
   color: var(--color-ink);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COLOUR & GRADIENT STUDIO
+   ═══════════════════════════════════════════════════════════════════════════ */
+.ed-cs-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ed-cs-picker-row input[type="color"] {
+  width: 38px;
+  height: 34px;
+  border: var(--stroke-sm);
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  flex-shrink: 0;
+}
+.ed-cs-picker-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: var(--stroke-sm);
+  border-radius: 8px;
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.ed-cs-tri {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.ed-contrast-badge {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: var(--stroke-sm);
+  border-radius: 8px;
+  background: var(--bg-surface-alt);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ed-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ed-mini-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: var(--stroke-sm);
+  cursor: pointer;
+  padding: 0;
+}
+
+.ed-harmonies-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-grad-preview {
+  height: 28px;
+  border: var(--stroke-sm);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.ed-grad-stops {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ed-grad-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-grad-stop-row input[type="color"] {
+  width: 28px;
+  height: 26px;
+  border: var(--stroke-sm);
+  border-radius: 5px;
+  padding: 0;
+}
+.ed-grad-stop-row input[type="number"] {
+  width: 48px;
+  padding: 3px 5px;
+  border: var(--stroke-sm);
+  border-radius: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ed-palettes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ed-palette-card {
+  border: var(--stroke-sm);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--bg-surface-alt);
+}
+.ed-palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 800;
+  margin-bottom: 5px;
+}

@@ -10,6 +10,13 @@ import {
     addEditableText, addTextCombination, applyTextEffect,
     toggleListFormat, autoFitText, extractTextStyle, applyExtractedTextStyle,
 } from './typography.js';
+import {
+    DEFAULT_PALETTES, GRADIENT_PRESETS, clamp, rgbToHex, hexToRgb, rgbaToCss,
+    rgbToHsl, hslToRgb, getContrastRatio, getComplementary, getAnalogous,
+    getMonochromatic, getRecentColors, recordRecentColor, getFavoriteColors,
+    toggleFavoriteColor, getBrandPalettes, saveBrandPalette, extractDocumentColors,
+    extractPaletteFromImage, buildFabricGradient, applyColorToObject, replaceColorInCanvas,
+} from './colors.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -39,6 +46,7 @@ export class ToolbarController {
         this._bindBottomToolbar();
         this._bindGuidesPanel();
         this._bindPageSizeModal();
+        this._bindColorStudio();
     }
 
     _markSaved(text = 'Saved locally') {
@@ -734,5 +742,308 @@ export class ToolbarController {
             closeModal();
             window.showToast?.(`Canvas & content scaled to ${selectedWidthPx} × ${selectedHeightPx} px`, 'success');
         });
+    }
+
+    _bindColorStudio() {
+        const targetSelect = document.getElementById('csTargetSelect');
+        const picker = document.getElementById('csNativePicker');
+        const hexInput = document.getElementById('csHexInput');
+        const rIn = document.getElementById('csR');
+        const gIn = document.getElementById('csG');
+        const bIn = document.getElementById('csB');
+        const hIn = document.getElementById('csH');
+        const sIn = document.getElementById('csS');
+        const lIn = document.getElementById('csL');
+        const alphaIn = document.getElementById('csAlpha');
+        const alphaVal = document.getElementById('csAlphaVal');
+        const contrastBadge = document.getElementById('csContrastBadge');
+
+        let curHex = '#6142DB';
+        let curAlpha = 1;
+        let gradType = 'linear';
+        let gradAngle = 135;
+        let gradStops = [
+            { offset: 0, color: '#6142DB', alpha: 1 },
+            { offset: 1, color: '#75E2BF', alpha: 1 },
+        ];
+
+        const renderSwatchRow = (elId, list, onPick) => {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            el.innerHTML = list.map((c) => `
+                <button type="button" class="ed-mini-swatch" data-swatch="${c}" style="background:${c};" title="${c}" aria-label="Colour ${c}"></button>
+            `).join('');
+            el.querySelectorAll('[data-swatch]').forEach((btn) => {
+                btn.addEventListener('click', () => onPick(btn.getAttribute('data-swatch')));
+            });
+        };
+
+        const refreshAllLists = () => {
+            renderSwatchRow('docColorsRow', extractDocumentColors(this.canvas), (c) => setFromHex(c, true));
+            renderSwatchRow('recentColorsRow', getRecentColors(), (c) => setFromHex(c, true));
+            renderSwatchRow('favColorsRow', getFavoriteColors(), (c) => setFromHex(c, true));
+
+            const harmBox = document.getElementById('harmoniesBox');
+            if (harmBox) {
+                const groups = [
+                    ['Comp', getComplementary(curHex)],
+                    ['Analog', getAnalogous(curHex)],
+                    ['Mono', getMonochromatic(curHex)],
+                ];
+                harmBox.innerHTML = groups.map(([lbl, cols]) => `
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                        <span style="font-size:0.7rem; font-weight:800; color:var(--text-muted);">${lbl}</span>
+                        <div class="ed-swatch-row">${cols.map((c) => `<button type="button" class="ed-mini-swatch" data-swatch="${c}" style="background:${c};" title="${c}"></button>`).join('')}</div>
+                    </div>
+                `).join('');
+                harmBox.querySelectorAll('[data-swatch]').forEach((b) => {
+                    b.addEventListener('click', () => setFromHex(b.getAttribute('data-swatch'), true));
+                });
+            }
+
+            const palBox = document.getElementById('palettesContainer');
+            if (palBox) {
+                const allPalettes = [...getBrandPalettes(), ...DEFAULT_PALETTES];
+                palBox.innerHTML = allPalettes.map((p, idx) => `
+                    <div class="ed-palette-card">
+                        <div class="ed-palette-head">
+                            <span>${p.name}</span>
+                            <button type="button" class="ed-btn" data-theme-idx="${idx}" style="padding:2px 6px; font-size:0.66rem;">Apply Theme</button>
+                        </div>
+                        <div class="ed-swatch-row">${p.colors.map((c) => `<button type="button" class="ed-mini-swatch" data-swatch="${c}" style="background:${c};" title="${c}"></button>`).join('')}</div>
+                    </div>
+                `).join('');
+                palBox.querySelectorAll('[data-swatch]').forEach((b) => {
+                    b.addEventListener('click', () => setFromHex(b.getAttribute('data-swatch'), true));
+                });
+                palBox.querySelectorAll('[data-theme-idx]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const pal = allPalettes[Number(btn.getAttribute('data-theme-idx'))];
+                        if (!pal || !pal.colors.length) return;
+                        this.cm.setBackgroundColor(pal.colors[pal.colors.length - 1]);
+                        this.canvas.getObjects().forEach((obj, i) => {
+                            const c = pal.colors[i % pal.colors.length];
+                            applyColorToObject(obj, 'fill', c);
+                        });
+                        this.canvas.requestRenderAll();
+                        this.history.pushState();
+                        refreshAllLists();
+                        window.showToast?.(`Applied "${pal.name}" theme`, 'success');
+                    });
+                });
+            }
+        };
+
+        const applyCurrentColor = () => {
+            const { r, g, b } = hexToRgb(curHex);
+            const css = rgbaToCss(r, g, b, curAlpha);
+            const target = targetSelect?.value || 'fill';
+
+            if (target === 'background') {
+                this.cm.setBackgroundColor(css);
+            } else {
+                const active = this.canvas.getActiveObject();
+                if (active) {
+                    if (active.type === 'activeSelection') {
+                        active.forEachObject((o) => applyColorToObject(o, target, css));
+                    } else {
+                        applyColorToObject(active, target, css);
+                    }
+                    this.canvas.requestRenderAll();
+                    this.history.pushState();
+                }
+            }
+            recordRecentColor(curHex);
+            refreshAllLists();
+        };
+
+        const syncInputs = () => {
+            const { r, g, b } = hexToRgb(curHex);
+            const { h, s, l } = rgbToHsl(r, g, b);
+            if (picker) picker.value = curHex;
+            if (hexInput) hexInput.value = curHex;
+            if (rIn) rIn.value = r;
+            if (gIn) gIn.value = g;
+            if (bIn) bIn.value = b;
+            if (hIn) hIn.value = h;
+            if (sIn) sIn.value = s;
+            if (lIn) lIn.value = l;
+            if (alphaIn) alphaIn.value = Math.round(curAlpha * 100);
+            if (alphaVal) alphaVal.textContent = `${Math.round(curAlpha * 100)}%`;
+
+            if (contrastBadge) {
+                const bg = typeof this.canvas.backgroundColor === 'string' ? this.canvas.backgroundColor : '#FFFFFF';
+                const c = getContrastRatio(curHex, bg);
+                const level = c.aaaNormal ? 'AAA' : (c.aaNormal ? 'AA' : (c.aaLarge ? 'AA Large' : 'Low'));
+                contrastBadge.textContent = `Contrast vs BG: ${c.ratio}:1 (${level})`;
+            }
+        };
+
+        const setFromHex = (hex, apply = false) => {
+            const clean = String(hex || '').trim();
+            if (!/^#?[0-9a-f]{6}$/i.test(clean)) return;
+            curHex = (clean.startsWith('#') ? clean : `#${clean}`).toUpperCase();
+            syncInputs();
+            if (apply) applyCurrentColor();
+        };
+
+        picker?.addEventListener('input', () => setFromHex(picker.value, true));
+        hexInput?.addEventListener('change', () => setFromHex(hexInput.value, true));
+
+        [rIn, gIn, bIn].forEach((el) => el?.addEventListener('change', () => {
+            setFromHex(rgbToHex(rIn.value, gIn.value, bIn.value), true);
+        }));
+        [hIn, sIn, lIn].forEach((el) => el?.addEventListener('change', () => {
+            const { r, g, b } = hslToRgb(Number(hIn.value), Number(sIn.value), Number(lIn.value));
+            setFromHex(rgbToHex(r, g, b), true);
+        }));
+        alphaIn?.addEventListener('input', () => {
+            curAlpha = clamp(Number(alphaIn.value) / 100, 0, 1);
+            if (alphaVal) alphaVal.textContent = `${Math.round(curAlpha * 100)}%`;
+            applyCurrentColor();
+        });
+
+        document.getElementById('csSaveFavBtn')?.addEventListener('click', () => {
+            const saved = toggleFavoriteColor(curHex);
+            refreshAllLists();
+            window.showToast?.(saved ? `Saved ${curHex} to favourites` : `Removed ${curHex} from favourites`, 'success');
+        });
+
+        document.getElementById('csEyedropperBtn')?.addEventListener('click', async () => {
+            if (window.EyeDropper) {
+                try {
+                    const res = await new window.EyeDropper().open();
+                    setFromHex(res.sRGBHex, true);
+                    return;
+                } catch {
+                    return;
+                }
+            }
+            window.showToast?.('Click anywhere on the canvas to pick a colour', 'success');
+            const pickOnce = (opt) => {
+                const p = this.canvas.getPointer(opt.e, true);
+                const ctx = this.canvas.getContext('2d');
+                const px = ctx.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data;
+                setFromHex(rgbToHex(px[0], px[1], px[2]), true);
+                this.canvas.off('mouse:down', pickOnce);
+            };
+            this.canvas.on('mouse:down', pickOnce);
+        });
+
+        // Gradient Studio
+        const gradPreview = document.getElementById('gradPreviewBar');
+        const gradStopsList = document.getElementById('gradStopsList');
+        const gradTypeSel = document.getElementById('gradTypeSelect');
+        const gradAngleIn = document.getElementById('gradAngleInput');
+
+        const renderGradientUI = () => {
+            if (gradPreview) {
+                const stopsCss = gradStops.map((s) => `${s.color} ${Math.round(s.offset * 100)}%`).join(', ');
+                gradPreview.style.background = gradType === 'radial'
+                    ? `radial-gradient(circle, ${stopsCss})`
+                    : `linear-gradient(${gradAngle}deg, ${stopsCss})`;
+            }
+            if (gradStopsList) {
+                gradStopsList.innerHTML = gradStops.map((s, idx) => `
+                    <div class="ed-grad-stop-row">
+                        <input type="color" value="${s.color}" data-gstop-col="${idx}" aria-label="Stop colour">
+                        <input type="number" value="${Math.round(s.offset * 100)}" min="0" max="100" data-gstop-off="${idx}" aria-label="Stop offset %">
+                        <input type="number" value="${Math.round((s.alpha ?? 1) * 100)}" min="0" max="100" data-gstop-alp="${idx}" aria-label="Stop alpha %">
+                        ${gradStops.length > 2 ? `<button type="button" class="ed-icon-btn" style="width:24px;height:24px;" data-gstop-del="${idx}" aria-label="Remove stop">&times;</button>` : ''}
+                    </div>
+                `).join('');
+
+                gradStopsList.querySelectorAll('[data-gstop-col]').forEach((el) => el.addEventListener('input', () => {
+                    gradStops[Number(el.getAttribute('data-gstop-col'))].color = el.value.toUpperCase();
+                    renderGradientUI();
+                }));
+                gradStopsList.querySelectorAll('[data-gstop-off]').forEach((el) => el.addEventListener('change', () => {
+                    gradStops[Number(el.getAttribute('data-gstop-off'))].offset = clamp(Number(el.value) / 100, 0, 1);
+                    renderGradientUI();
+                }));
+                gradStopsList.querySelectorAll('[data-gstop-alp]').forEach((el) => el.addEventListener('change', () => {
+                    gradStops[Number(el.getAttribute('data-gstop-alp'))].alpha = clamp(Number(el.value) / 100, 0, 1);
+                    renderGradientUI();
+                }));
+                gradStopsList.querySelectorAll('[data-gstop-del]').forEach((el) => el.addEventListener('click', () => {
+                    gradStops.splice(Number(el.getAttribute('data-gstop-del')), 1);
+                    renderGradientUI();
+                }));
+            }
+        };
+
+        gradTypeSel?.addEventListener('change', () => { gradType = gradTypeSel.value; renderGradientUI(); });
+        gradAngleIn?.addEventListener('input', () => { gradAngle = Number(gradAngleIn.value) || 0; renderGradientUI(); });
+        document.getElementById('addGradStopBtn')?.addEventListener('click', () => {
+            gradStops.push({ offset: 0.5, color: curHex, alpha: 1 });
+            gradStops.sort((a, b) => a.offset - b.offset);
+            renderGradientUI();
+        });
+        document.getElementById('applyGradBtn')?.addEventListener('click', () => {
+            const obj = this.canvas.getActiveObject();
+            if (!obj) {
+                window.showToast?.('Select an object first to apply gradient', 'error');
+                return;
+            }
+            const grad = buildFabricGradient(obj, { type: gradType, angle: gradAngle, stops: gradStops });
+            obj.set('fill', grad);
+            this.canvas.requestRenderAll();
+            this.history.pushState();
+            refreshAllLists();
+        });
+
+        const gradPresetsEl = document.getElementById('gradPresetsList');
+        if (gradPresetsEl) {
+            gradPresetsEl.innerHTML = GRADIENT_PRESETS.map((gp, i) => `
+                <button type="button" class="ed-mini-swatch" data-gpreset="${i}" title="${gp.name}" style="background:linear-gradient(${gp.angle}deg, ${gp.stops.map((s) => s.color).join(',')});"></button>
+            `).join('');
+            gradPresetsEl.querySelectorAll('[data-gpreset]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const gp = GRADIENT_PRESETS[Number(btn.getAttribute('data-gpreset'))];
+                    gradType = gp.type;
+                    gradAngle = gp.angle;
+                    gradStops = gp.stops.map((s) => ({ ...s }));
+                    if (gradTypeSel) gradTypeSel.value = gradType;
+                    if (gradAngleIn) gradAngleIn.value = gradAngle;
+                    renderGradientUI();
+                });
+            });
+        }
+
+        document.getElementById('saveBrandPaletteBtn')?.addEventListener('click', () => {
+            const cols = extractDocumentColors(this.canvas);
+            if (!cols.length) return;
+            saveBrandPalette(this.titleInput?.value || 'Brand Palette', cols.slice(0, 8));
+            refreshAllLists();
+            window.showToast?.('Brand palette saved!', 'success');
+        });
+
+        document.getElementById('extractPhotoInput')?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                const cols = await extractPaletteFromImage(ev.target?.result, 6);
+                renderSwatchRow('photoPaletteRow', cols, (c) => setFromHex(c, true));
+                window.showToast?.(`Extracted ${cols.length} colours from photo`, 'success');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('runReplaceColorBtn')?.addEventListener('click', () => {
+            const fromHex = document.getElementById('replaceFromColor')?.value;
+            const toHex = document.getElementById('replaceToColor')?.value;
+            const scope = document.getElementById('replaceScopeSelect')?.value || 'document';
+            const n = replaceColorInCanvas(this.canvas, fromHex, toHex, scope);
+            if (n > 0) this.history.pushState();
+            refreshAllLists();
+            window.showToast?.(`Replaced ${n} colour occurrence${n !== 1 ? 's' : ''}`, 'success');
+        });
+
+        this.canvas.on('object:modified', refreshAllLists);
+        this.canvas.on('selection:created', refreshAllLists);
+        syncInputs();
+        renderGradientUI();
+        refreshAllLists();
     }
 }
