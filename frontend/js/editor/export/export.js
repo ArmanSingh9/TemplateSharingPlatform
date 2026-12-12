@@ -87,10 +87,16 @@ export async function renderPageToDataUrl(page, { format = 'png', quality = 0.92
 
 function triggerBlobDownload(blobOrUrl, filename) {
     const link = document.createElement('a');
-    let blob = blobOrUrl;
     if (typeof blobOrUrl === 'string' && blobOrUrl.startsWith('data:')) {
-        blob = dataUrlToBlob(blobOrUrl);
+        if (blobOrUrl.length < 100) throw new Error('Generated download file is empty.');
+        link.href = blobOrUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        return;
     }
+    let blob = blobOrUrl;
     if (blob instanceof Blob) {
         if (blob.size === 0) throw new Error('Generated download file is empty.');
         const url = URL.createObjectURL(blob);

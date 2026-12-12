@@ -469,11 +469,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (state.format) params.format = state.format;
             if (state.editable) params.editable = 'true';
 
-            const starters = await Promise.all(getStarterTemplates().map(async (st) => ({
-                ...st,
-                previewImage: await generateStarterPreview(st),
-            })));
-            const matchingStarters = starters.filter((st) => {
+            const rawStarters = getStarterTemplates().filter((st) => {
                 if (state.category && state.category !== 'All' && st.category !== state.category) return false;
                 if (state.search) {
                     const q = state.search.toLowerCase();
@@ -481,6 +477,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 return true;
             });
+            const matchingStarters = await Promise.all(rawStarters.slice(0, 24).map(async (st) => ({
+                ...st,
+                previewImage: st._cachedPreview || (st._cachedPreview = await generateStarterPreview(st)),
+            })));
 
             let remoteTemplates = [];
             try {
@@ -716,7 +716,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // Card delegated actions (Favourite, Quick Preview, Download)
-    container.addEventListener('click', (e) => {
+    container.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-action]');
         if (!btn) return;
         const action = btn.getAttribute('data-action');

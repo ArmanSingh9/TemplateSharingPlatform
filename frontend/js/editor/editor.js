@@ -344,6 +344,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         setSaveStatus('Unsaved draft');
     }
 
+    window.__thEditor = { cm, pageManager, history, layers, isReady: () => editorReady };
+
     const initialZoom = cm.fitToScreen();
     if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(initialZoom * 100)}%`;
     guides.updateAll();
