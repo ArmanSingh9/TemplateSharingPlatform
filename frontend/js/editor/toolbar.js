@@ -1,6 +1,15 @@
 import { saveProject, clearSavedProject } from './storage.js';
 import { exportCanvasAsPng } from './export.js';
 import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
+import {
+    getAllFonts, getFavoriteFonts, toggleFavoriteFont,
+    getRecentFonts, recordRecentFont, loadFont, registerCustomFontFile,
+} from './fonts.js';
+import {
+    TEXT_COMBINATIONS, LANGUAGE_SAMPLES, isTextObject,
+    addEditableText, addTextCombination, applyTextEffect,
+    toggleListFormat, autoFitText, extractTextStyle, applyExtractedTextStyle,
+} from './typography.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -26,6 +35,7 @@ export class ToolbarController {
         this._bindLeftSidebar();
         this._bindTopToolbar();
         this._bindRightPanel();
+        this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
         this._bindPageSizeModal();
@@ -57,9 +67,37 @@ export class ToolbarController {
 
         document.querySelectorAll('[data-add-text]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                this.cm.addText(btn.getAttribute('data-add-text'));
+                addEditableText(this.cm, btn.getAttribute('data-add-text'));
             });
         });
+
+        document.querySelectorAll('[data-add-lang]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const lang = LANGUAGE_SAMPLES[btn.getAttribute('data-add-lang')];
+                if (lang) {
+                    addEditableText(this.cm, 'custom', {
+                        text: lang.text,
+                        fontFamily: lang.font,
+                        fontSize: 38,
+                    });
+                }
+            });
+        });
+
+        const combosList = document.getElementById('textCombosList');
+        if (combosList) {
+            combosList.innerHTML = TEXT_COMBINATIONS.map((c) => `
+                <button type="button" class="ed-tool-block" data-combo-id="${c.id}">
+                    <strong style="font-size:0.88rem;">${c.name}</strong>
+                    <span>${c.preview}</span>
+                </button>
+            `).join('');
+            combosList.querySelectorAll('[data-combo-id]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    addTextCombination(this.cm, btn.getAttribute('data-combo-id'));
+                });
+            });
+        }
 
         document.querySelectorAll('[data-add-shape]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -131,8 +169,8 @@ export class ToolbarController {
             window.showToast?.('Design saved locally!', 'success');
         };
 
-        const doDownload = () => {
-            exportCanvasAsPng(this.cm, this.titleInput?.value);
+        const doDownload = async () => {
+            await exportCanvasAsPng(this.cm, this.titleInput?.value);
             window.showToast?.('PNG downloaded!', 'success');
         };
 
@@ -185,6 +223,7 @@ export class ToolbarController {
             propOpacityVal.textContent = `${op}%`;
             propFill.value = toHexColor(obj.fill, '#6142DB');
             propStroke.value = toHexColor(obj.stroke, '#201D38');
+            this._syncTextProps?.(obj);
         };
 
         this.canvas.on('selection:created', syncPropsFromSelection);
@@ -245,6 +284,200 @@ export class ToolbarController {
 
         document.getElementById('duplicateObjBtn')?.addEventListener('click', () => this.cm.duplicateActive());
         document.getElementById('deleteObjBtn')?.addEventListener('click', () => this.cm.deleteActive());
+    }
+
+    _bindTypographyControls() {
+        const textSection = document.getElementById('textPropsSection');
+        const fontBtn = document.getElementById('fontPickerBtn');
+        const fontLabel = document.getElementById('fontPickerLabel');
+        const fontPop = document.getElementById('fontPickerPopover');
+        const fontSearch = document.getElementById('fontSearchInput');
+        const fontListEl = document.getElementById('fontListContainer');
+        const customFontInput = document.getElementById('customFontUploadInput');
+
+        const propFontSize = document.getElementById('propFontSize');
+        const propFontWeight = document.getElementById('propFontWeight');
+        const propLineHeight = document.getElementById('propLineHeight');
+        const propCharSpacing = document.getElementById('propCharSpacing');
+        const propTextEffect = document.getElementById('propTextEffect');
+        const propEffectIntensity = document.getElementById('propEffectIntensity');
+
+        const btnBold = document.getElementById('btnBold');
+        const btnItalic = document.getElementById('btnItalic');
+        const btnUnderline = document.getElementById('btnUnderline');
+        const btnStrike = document.getElementById('btnStrike');
+        const btnUpper = document.getElementById('btnUpper');
+        const btnLower = document.getElementById('btnLower');
+
+        let activeFontTab = 'all';
+        let copiedStyle = null;
+
+        this._syncTextProps = (obj) => {
+            if (!textSection) return;
+            if (!isTextObject(obj)) {
+                textSection.style.display = 'none';
+                fontPop?.classList.remove('open');
+                return;
+            }
+            textSection.style.display = 'flex';
+            if (fontLabel) fontLabel.textContent = obj.fontFamily || 'Inter';
+            if (propFontSize) propFontSize.value = Math.round(obj.fontSize || 32);
+            if (propFontWeight) propFontWeight.value = String(obj.fontWeight === 'bold' ? 700 : (obj.fontWeight || 400));
+            if (propLineHeight) propLineHeight.value = Number(obj.lineHeight || 1.2).toFixed(2);
+            if (propCharSpacing) propCharSpacing.value = Math.round(obj.charSpacing || 0);
+            if (propTextEffect) propTextEffect.value = obj.textEffect || 'none';
+
+            btnBold?.classList.toggle('active', obj.fontWeight === 'bold' || Number(obj.fontWeight) >= 700);
+            btnItalic?.classList.toggle('active', obj.fontStyle === 'italic');
+            btnUnderline?.classList.toggle('active', Boolean(obj.underline));
+            btnStrike?.classList.toggle('active', Boolean(obj.linethrough));
+        };
+
+        const renderFontList = () => {
+            if (!fontListEl) return;
+            const q = (fontSearch?.value || '').trim().toLowerCase();
+            const favs = getFavoriteFonts();
+            const recents = getRecentFonts();
+            const activeObj = this.canvas.getActiveObject();
+            const currentFam = activeObj?.fontFamily || '';
+
+            const fonts = getAllFonts().filter((f) => {
+                if (q && !f.family.toLowerCase().includes(q)) return false;
+                if (activeFontTab === 'fav') return favs.includes(f.family);
+                if (activeFontTab === 'recent') return recents.includes(f.family);
+                if (activeFontTab !== 'all') return f.category === activeFontTab;
+                return true;
+            });
+
+            fontListEl.innerHTML = fonts.slice(0, 60).map((f) => {
+                const isFav = favs.includes(f.family);
+                return `
+                    <div class="ed-font-item ${f.family === currentFam ? 'active' : ''}" data-font="${f.family}">
+                        <span style="font-family:'${f.family}', sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${f.family}</span>
+                        <button type="button" class="ed-font-fav-btn ${isFav ? 'saved' : ''}" data-fav-font="${f.family}" aria-label="Toggle favourite font">
+                            <i class="${isFav ? 'ph-fill' : 'ph-bold'} ph-star"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('') || `<p style="font-size:0.78rem; color:var(--text-muted); padding:8px;">No matching fonts</p>`;
+
+            // Lazy-load visible font previews
+            fonts.slice(0, 12).forEach((f) => loadFont(f.family));
+
+            fontListEl.querySelectorAll('.ed-font-item').forEach((row) => {
+                row.addEventListener('click', async (e) => {
+                    if (e.target.closest('[data-fav-font]')) return;
+                    const family = row.getAttribute('data-font');
+                    const obj = this.canvas.getActiveObject();
+                    if (!isTextObject(obj)) return;
+                    await loadFont(family);
+                    obj.set('fontFamily', family);
+                    recordRecentFont(family);
+                    if (fontLabel) fontLabel.textContent = family;
+                    this.canvas.requestRenderAll();
+                    this.history.pushState();
+                    fontPop?.classList.remove('open');
+                });
+            });
+
+            fontListEl.querySelectorAll('[data-fav-font]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleFavoriteFont(btn.getAttribute('data-fav-font'));
+                    renderFontList();
+                });
+            });
+        };
+
+        fontBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = fontPop.classList.toggle('open');
+            if (open) renderFontList();
+        });
+        fontPop?.addEventListener('click', (e) => e.stopPropagation());
+        document.addEventListener('click', () => fontPop?.classList.remove('open'));
+        fontSearch?.addEventListener('input', renderFontList);
+
+        document.querySelectorAll('#fontFilterTabs button').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activeFontTab = tab.getAttribute('data-ftab');
+                document.querySelectorAll('#fontFilterTabs button').forEach((b) => b.classList.toggle('active', b === tab));
+                renderFontList();
+            });
+        });
+
+        customFontInput?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const fam = await registerCustomFontFile(file);
+                const obj = this.canvas.getActiveObject();
+                if (isTextObject(obj)) {
+                    obj.set('fontFamily', fam);
+                    if (fontLabel) fontLabel.textContent = fam;
+                    this.canvas.requestRenderAll();
+                    this.history.pushState();
+                }
+                renderFontList();
+                window.showToast?.(`Loaded custom font: ${fam}`, 'success');
+            } catch {
+                window.showToast?.('Failed to load font file', 'error');
+            }
+            customFontInput.value = '';
+        });
+
+        const mutateText = (fn) => {
+            const obj = this.canvas.getActiveObject();
+            if (!isTextObject(obj)) return;
+            fn(obj);
+            obj.setCoords();
+            this.canvas.requestRenderAll();
+            this._syncTextProps(obj);
+            this.history.pushState();
+        };
+
+        propFontSize?.addEventListener('change', () => mutateText((o) => o.set('fontSize', Math.max(8, Number(propFontSize.value) || 24))));
+        propFontWeight?.addEventListener('change', () => mutateText((o) => o.set('fontWeight', propFontWeight.value)));
+        propLineHeight?.addEventListener('change', () => mutateText((o) => o.set('lineHeight', Math.max(0.6, Number(propLineHeight.value) || 1.2))));
+        propCharSpacing?.addEventListener('change', () => mutateText((o) => o.set('charSpacing', Number(propCharSpacing.value) || 0)));
+
+        btnBold?.addEventListener('click', () => mutateText((o) => o.set('fontWeight', Number(o.fontWeight) >= 700 || o.fontWeight === 'bold' ? '400' : '700')));
+        btnItalic?.addEventListener('click', () => mutateText((o) => o.set('fontStyle', o.fontStyle === 'italic' ? 'normal' : 'italic')));
+        btnUnderline?.addEventListener('click', () => mutateText((o) => o.set('underline', !o.underline)));
+        btnStrike?.addEventListener('click', () => mutateText((o) => o.set('linethrough', !o.linethrough)));
+        btnUpper?.addEventListener('click', () => mutateText((o) => o.set('text', (o.text || '').toUpperCase())));
+        btnLower?.addEventListener('click', () => mutateText((o) => o.set('text', (o.text || '').toLowerCase())));
+
+        document.getElementById('btnAlignLeft')?.addEventListener('click', () => mutateText((o) => o.set('textAlign', 'left')));
+        document.getElementById('btnAlignCenter')?.addEventListener('click', () => mutateText((o) => o.set('textAlign', 'center')));
+        document.getElementById('btnAlignRight')?.addEventListener('click', () => mutateText((o) => o.set('textAlign', 'right')));
+        document.getElementById('btnAlignJustify')?.addEventListener('click', () => mutateText((o) => o.set('textAlign', 'justify')));
+
+        document.getElementById('btnBulletList')?.addEventListener('click', () => mutateText((o) => toggleListFormat(o, 'bullet')));
+        document.getElementById('btnNumberList')?.addEventListener('click', () => mutateText((o) => toggleListFormat(o, 'number')));
+        document.getElementById('btnParaSpacing')?.addEventListener('click', () => mutateText((o) => o.set('lineHeight', Number(((o.lineHeight || 1.2) + 0.25).toFixed(2)))));
+        document.getElementById('btnAutoFit')?.addEventListener('click', () => mutateText((o) => autoFitText(o)));
+
+        const applyEffectFromControls = () => mutateText((o) => {
+            applyTextEffect(o, propTextEffect?.value || 'none', Number(propEffectIntensity?.value) || 1);
+        });
+        propTextEffect?.addEventListener('change', applyEffectFromControls);
+        propEffectIntensity?.addEventListener('change', applyEffectFromControls);
+
+        document.getElementById('btnCopyTextStyle')?.addEventListener('click', () => {
+            const obj = this.canvas.getActiveObject();
+            copiedStyle = extractTextStyle(obj);
+            if (copiedStyle) window.showToast?.('Text style copied!', 'success');
+        });
+        document.getElementById('btnPasteTextStyle')?.addEventListener('click', async () => {
+            const obj = this.canvas.getActiveObject();
+            if (!copiedStyle || !isTextObject(obj)) return;
+            await applyExtractedTextStyle(obj, copiedStyle);
+            this.canvas.requestRenderAll();
+            this._syncTextProps(obj);
+            this.history.pushState();
+            window.showToast?.('Text style pasted!', 'success');
+        });
     }
 
     _bindBottomToolbar() {

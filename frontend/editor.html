@@ -109,6 +109,20 @@
           <strong style="font-size:0.86rem;">Add Body Text</strong>
           <span>Inter &bull; Regular</span>
         </button>
+        <button type="button" class="ed-tool-block" data-add-text="custom">
+          <strong style="font-size:0.92rem;">Add Custom Text</strong>
+          <span>Fredoka &bull; Playful</span>
+        </button>
+
+        <h3 class="ed-sub-title">Languages</h3>
+        <div class="ed-lang-chips">
+          <button type="button" class="ed-btn" data-add-lang="en">English</button>
+          <button type="button" class="ed-btn" data-add-lang="hi">हिन्दी</button>
+          <button type="button" class="ed-btn" data-add-lang="pa">ਪੰਜਾਬੀ</button>
+        </div>
+
+        <h3 class="ed-sub-title">Text Combinations</h3>
+        <div id="textCombosList" class="ed-combos-list"></div>
       </div>
 
       <!-- SHAPES TAB -->
@@ -273,6 +287,114 @@
       <div class="ed-prop-row">
         <label for="propStroke">Border Colour</label>
         <input type="color" id="propStroke" value="#201D38">
+      </div>
+
+      <!-- TYPOGRAPHY CONTROLS (shown for text objects) -->
+      <div id="textPropsSection" class="ed-text-props" style="display:none;">
+        <hr style="border:none; border-top:1px solid var(--border-subtle); margin:4px 0;">
+        <h3 class="ed-sub-title" style="margin-top:4px;">Typography</h3>
+
+        <div class="ed-font-picker-wrap">
+          <button type="button" id="fontPickerBtn" class="ed-btn" style="width:100%; justify-content:space-between;">
+            <span id="fontPickerLabel">Plus Jakarta Sans</span>
+            <i class="ph-bold ph-caret-down"></i>
+          </button>
+          <div id="fontPickerPopover" class="ed-font-popover">
+            <input type="text" id="fontSearchInput" class="ed-font-search" placeholder="Search 100+ fonts..." aria-label="Search fonts">
+            <div class="ed-font-tabs" id="fontFilterTabs">
+              <button type="button" class="active" data-ftab="all">All</button>
+              <button type="button" data-ftab="fav">Fav</button>
+              <button type="button" data-ftab="recent">Recent</button>
+              <button type="button" data-ftab="Hindi">Hindi</button>
+              <button type="button" data-ftab="Punjabi">Punjabi</button>
+            </div>
+            <label class="ed-btn" style="width:100%; font-size:0.75rem; margin-bottom:6px;">
+              <i class="ph-bold ph-upload-simple"></i> Upload Font (.ttf/.otf/.woff)
+              <input type="file" id="customFontUploadInput" accept=".ttf,.otf,.woff,.woff2" style="display:none;">
+            </label>
+            <div id="fontListContainer" class="ed-font-list"></div>
+          </div>
+        </div>
+
+        <div class="ed-prop-grid-2">
+          <div class="ed-prop-field">
+            <label for="propFontSize">Size</label>
+            <input type="number" id="propFontSize" min="8" max="300" step="1" value="32">
+          </div>
+          <div class="ed-prop-field">
+            <label for="propFontWeight">Weight</label>
+            <select id="propFontWeight" class="ed-dims-select" style="height:34px;">
+              <option value="400">Regular (400)</option>
+              <option value="500">Medium (500)</option>
+              <option value="600">SemiBold (600)</option>
+              <option value="700">Bold (700)</option>
+              <option value="800">ExtraBold (800)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ed-btn-strip">
+          <button type="button" id="btnBold" class="ed-mini-toggle" title="Bold"><b>B</b></button>
+          <button type="button" id="btnItalic" class="ed-mini-toggle" title="Italic"><i>I</i></button>
+          <button type="button" id="btnUnderline" class="ed-mini-toggle" title="Underline"><u>U</u></button>
+          <button type="button" id="btnStrike" class="ed-mini-toggle" title="Strikethrough"><s>S</s></button>
+          <button type="button" id="btnUpper" class="ed-mini-toggle" title="Uppercase">AA</button>
+          <button type="button" id="btnLower" class="ed-mini-toggle" title="Lowercase">aa</button>
+        </div>
+
+        <div class="ed-btn-strip">
+          <button type="button" id="btnAlignLeft" class="ed-mini-toggle" title="Align Left"><i class="ph-bold ph-text-align-left"></i></button>
+          <button type="button" id="btnAlignCenter" class="ed-mini-toggle" title="Align Center"><i class="ph-bold ph-text-align-center"></i></button>
+          <button type="button" id="btnAlignRight" class="ed-mini-toggle" title="Align Right"><i class="ph-bold ph-text-align-right"></i></button>
+          <button type="button" id="btnAlignJustify" class="ed-mini-toggle" title="Justify"><i class="ph-bold ph-text-align-justify"></i></button>
+          <button type="button" id="btnBulletList" class="ed-mini-toggle" title="Bullet List"><i class="ph-bold ph-list-bullets"></i></button>
+          <button type="button" id="btnNumberList" class="ed-mini-toggle" title="Numbered List"><i class="ph-bold ph-list-numbers"></i></button>
+        </div>
+
+        <div class="ed-prop-grid-2">
+          <div class="ed-prop-field">
+            <label for="propLineHeight">Line Space</label>
+            <input type="number" id="propLineHeight" min="0.6" max="3" step="0.05" value="1.2">
+          </div>
+          <div class="ed-prop-field">
+            <label for="propCharSpacing">Letter Space</label>
+            <input type="number" id="propCharSpacing" min="-100" max="800" step="10" value="0">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnParaSpacing" class="ed-btn" style="flex:1; font-size:0.75rem;">Para Space</button>
+          <button type="button" id="btnAutoFit" class="ed-btn" style="flex:1; font-size:0.75rem;">Auto-Fit</button>
+        </div>
+
+        <div class="ed-prop-field">
+          <label for="propTextEffect">Text Effect</label>
+          <select id="propTextEffect" class="ed-dims-select" style="height:34px;">
+            <option value="none">None</option>
+            <option value="shadow">Shadow</option>
+            <option value="outline">Outline</option>
+            <option value="neon">Neon</option>
+            <option value="glow">Glow</option>
+            <option value="hollow">Hollow</option>
+            <option value="lift">Lift</option>
+            <option value="echo">Echo</option>
+            <option value="highlight">Background Highlight</option>
+            <option value="curved">Curved Text</option>
+            <option value="circular">Circular Text</option>
+            <option value="gradient">Gradient Text</option>
+            <option value="3d">Layered 3D</option>
+          </select>
+        </div>
+
+        <div class="ed-prop-field">
+          <label for="propEffectIntensity">Effect Intensity</label>
+          <input type="range" id="propEffectIntensity" min="0.4" max="2" step="0.1" value="1">
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnCopyTextStyle" class="ed-btn" style="flex:1; font-size:0.75rem;">Copy Style</button>
+          <button type="button" id="btnPasteTextStyle" class="ed-btn" style="flex:1; font-size:0.75rem;">Paste Style</button>
+        </div>
       </div>
 
       <div class="ed-prop-actions">

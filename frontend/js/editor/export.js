@@ -1,6 +1,10 @@
-export function exportCanvasAsPng(canvasManager, title = 'design') {
+import { ensureFontsReadyForCanvas } from './fonts.js';
+
+export async function exportCanvasAsPng(canvasManager, title = 'design') {
     const canvas = canvasManager.canvas;
     const prevZoom = canvasManager.zoom;
+
+    await ensureFontsReadyForCanvas(canvas);
 
     // Temporarily render at 1:1 logical resolution for crisp export
     canvas.discardActiveObject();
