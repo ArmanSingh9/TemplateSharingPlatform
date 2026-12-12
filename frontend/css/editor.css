@@ -382,13 +382,14 @@
   align-items: center;
   justify-content: center;
   padding: 36px;
-  background-color: #ECE7DC;
-  background-image: radial-gradient(rgba(32, 29, 56, 0.12) 1px, transparent 0);
+  /* Quiet neutral drafting mat so users can judge their own colours accurately */
+  background-color: #E8E6E1;
+  background-image: radial-gradient(rgba(32, 36, 43, 0.09) 1px, transparent 0);
   background-size: 20px 20px;
 }
 [data-theme="dark"] .ed-canvas-stage {
-  background-color: #131022;
-  background-image: radial-gradient(rgba(255, 249, 239, 0.1) 1px, transparent 0);
+  background-color: #16181D;
+  background-image: radial-gradient(rgba(247, 241, 231, 0.08) 1px, transparent 0);
 }
 .ed-canvas-stage.pan-active {
   cursor: grab;

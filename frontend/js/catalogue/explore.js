@@ -255,14 +255,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                  <span>${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</span>
                </div>`;
 
+        const editableFields = Array.isArray(t.quickEditFields) && t.quickEditFields.length > 0
+            ? t.quickEditFields.slice(0, 4).map((f) => f.label || f.key)
+            : [t.category || 'Template', format, editable ? 'Editable' : 'Download'];
+
+        const fieldsOverlayHtml = `
+            <div class="card-fields-overlay" aria-hidden="true">
+              <div class="card-fields-label">
+                <i class="ph-bold ph-pencil-line"></i> ${editable || t.isStarter ? 'Editable fields' : 'Template info'}
+              </div>
+              <div class="card-fields-pills">
+                ${editableFields.map((lbl) => `<span>${escapeHtml(lbl)}</span>`).join('')}
+              </div>
+            </div>`;
+
         return `
             <article class="template-card fade-up" style="animation-delay:${delay}s" data-id="${t._id}">
               <div class="card-preview">
                 <button type="button" class="card-fav-float ${isSaved ? 'saved' : ''}" data-action="fav" data-id="${t._id}" aria-label="${isSaved ? 'Remove bookmark' : 'Save bookmark'}" aria-pressed="${isSaved}">
                   <i class="${isSaved ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple"></i>
                 </button>
-                <a href="/detail.html?id=${t._id}" style="display:block; width:100%; height:100%;">
+                <a href="/detail.html?id=${t._id}" class="card-preview-link" aria-label="${escapeHtml(t.title)} — ${editable || t.isStarter ? 'Editable fields: ' + escapeHtml(editableFields.join(', ')) : 'View template'}">
                   ${previewHtml}
+                  ${fieldsOverlayHtml}
                 </a>
                 <div class="img-badge">${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</div>
               </div>

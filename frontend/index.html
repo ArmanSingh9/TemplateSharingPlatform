@@ -80,72 +80,58 @@
       </div>
     </div>
 
-    <!-- Right Column: Interactive 2D Animated Designer Stage -->
-    <div class="hero-stage" id="heroStage" aria-hidden="true">
-      <!-- Paper-cut background card -->
-      <div class="paper-cut-layer" data-parallax="12"></div>
+    <!-- Right Column: Real Designer's Desk with Hand-Drawn Annotations -->
+    <div class="hero-stage hero-desk-stage" id="heroStage">
+      <div class="hero-desk-frame">
+        <img src="/images/hero-desk.jpg"
+             alt="Overhead studio photo of a designer's oak desk with printed poster paper, brass ruler, mechanical pencil, and smartphone"
+             class="hero-desk-photo"
+             width="960"
+             height="540"
+             fetchpriority="high"
+             decoding="async">
 
-      <!-- Rotating decorative stars -->
-      <svg class="stage-star stage-star-1" data-parallax="24" width="46" height="46" viewBox="0 0 46 46" fill="none">
-        <path d="M23 2L28 16L43 18L31 28L35 43L23 35L11 43L15 28L3 18L18 16L23 2Z" fill="#FFD35A" stroke="#201D38" stroke-width="2.5" stroke-linejoin="round"/>
-      </svg>
-      <svg class="stage-star stage-star-2" data-parallax="-18" width="34" height="34" viewBox="0 0 34 34" fill="none">
-        <path d="M17 2L20.5 13.5L32 17L20.5 20.5L17 32L13.5 20.5L2 17L13.5 13.5L17 2Z" fill="#75E2BF" stroke="#201D38" stroke-width="2.5" stroke-linejoin="round"/>
-      </svg>
+        <!-- Original Illustrated Masking Tape -->
+        <svg class="desk-tape desk-tape-tl" width="88" height="32" viewBox="0 0 88 32" fill="none" aria-hidden="true">
+          <path d="M4 7L82 3L85 26L2 29L4 7Z" fill="#FFD35A" fill-opacity="0.88" stroke="#20242B" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M12 10L74 7" stroke="#20242B" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 4"/>
+        </svg>
+        <svg class="desk-tape desk-tape-br" width="76" height="28" viewBox="0 0 76 28" fill="none" aria-hidden="true">
+          <path d="M3 4L73 6L70 25L5 22L3 4Z" fill="#ACCAAA" fill-opacity="0.92" stroke="#20242B" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
 
-      <!-- Floating editable-looking design card -->
-      <div class="stage-float-card stage-card-left" data-parallax="-14">
-        <div class="handle tl"></div><div class="handle tr"></div>
-        <div class="handle bl"></div><div class="handle br"></div>
-        <div class="mini-tag">Poster.tpl</div>
-        <div class="mini-art"></div>
+        <!-- Hand-drawn Pencil Marks & Annotation Arrow -->
+        <svg class="desk-pencil-marks" viewBox="0 0 420 280" fill="none" aria-hidden="true">
+          <!-- Hand-drawn dashed selection outline -->
+          <rect x="174" y="24" width="212" height="220" rx="14" stroke="#304FFE" stroke-width="2.5" stroke-dasharray="8 6" transform="rotate(-2.5 280 134)"/>
+          <!-- Hand-drawn pencil annotation arrow -->
+          <path d="M48 194C84 218 128 214 164 186" stroke="#20242B" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4"/>
+          <path d="M153 183L166 184L162 197" stroke="#20242B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Margin tick marks -->
+          <path d="M26 40H42M34 32V48" stroke="#FF7549" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="88" cy="54" r="5" fill="#FF7549" stroke="#20242B" stroke-width="2"/>
+        </svg>
+
+        <!-- Tilted Editable Design Card ("Edit this design" entry point) -->
+        <a href="/editor.html?starter=tpl-pc-repair-poster" class="hero-editable-card" aria-label="Edit this design: Open PC Repair Poster in the editor">
+          <span class="handle tl" aria-hidden="true"></span>
+          <span class="handle tr" aria-hidden="true"></span>
+          <span class="handle bl" aria-hidden="true"></span>
+          <span class="handle br" aria-hidden="true"></span>
+          <div class="hero-card-thumb">
+            <img src="/images/previews/preview_brand.png" alt="Editable poster preview" width="240" height="150" decoding="async">
+            <span class="hero-card-chip">Editable Poster</span>
+          </div>
+          <div class="hero-card-fields" aria-hidden="true">
+            <span>Shop Name</span>
+            <span>Prices</span>
+            <span>Phone</span>
+          </div>
+          <span class="hero-card-cta">
+            <i class="ph-bold ph-pencil-simple"></i> Edit this design
+          </span>
+        </a>
       </div>
-
-      <!-- Moving colour palette strip -->
-      <div class="stage-palette-pill" data-parallax="20">
-        <span style="background:#6142DB"></span>
-        <span style="background:#FFD35A"></span>
-        <span style="background:#75E2BF"></span>
-        <span style="background:#FF806E"></span>
-        <span style="background:#83D5FF"></span>
-        <span style="background:#FFB8D9"></span>
-      </div>
-
-      <!-- Main 2D Designer Illustration SVG -->
-      <svg class="stage-designer-svg" data-parallax="8" viewBox="0 0 360 300" fill="none">
-        <!-- Artboard -->
-        <rect x="48" y="34" width="264" height="196" rx="22" fill="#FFFFFF" stroke="#201D38" stroke-width="3.5"/>
-        <rect x="48" y="34" width="264" height="36" rx="18" fill="#83D5FF" stroke="#201D38" stroke-width="3.5"/>
-        <circle cx="72" cy="52" r="5.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
-        <circle cx="90" cy="52" r="5.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
-        <circle cx="108" cy="52" r="5.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
-        <!-- Canvas artwork inside artboard -->
-        <rect id="heroArtAccent" x="72" y="88" width="112" height="118" rx="14" fill="#FFB8D9" stroke="#201D38" stroke-width="3" style="transition: fill 0.2s ease;"/>
-        <circle cx="128" cy="134" r="28" fill="#FFD35A" stroke="#201D38" stroke-width="3"/>
-        <path d="M92 188C104 166 152 166 164 188" fill="#75E2BF" stroke="#201D38" stroke-width="3" stroke-linecap="round"/>
-        <!-- UI blocks on right -->
-        <rect x="200" y="88" width="90" height="26" rx="8" fill="#6142DB" stroke="#201D38" stroke-width="3"/>
-        <rect x="200" y="126" width="90" height="14" rx="7" fill="#FFF9EF" stroke="#201D38" stroke-width="2.5"/>
-        <rect x="200" y="148" width="68" height="14" rx="7" fill="#FFF9EF" stroke="#201D38" stroke-width="2.5"/>
-        <rect x="200" y="174" width="90" height="32" rx="10" fill="#FF806E" stroke="#201D38" stroke-width="3"/>
-        <!-- Paper-cut folded corner -->
-        <path d="M276 230L312 194V212C312 221.9 303.9 230 294 230H276Z" fill="#FFD35A" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
-      </svg>
-
-      <!-- Animated Pencil SVG -->
-      <svg class="stage-pencil" data-parallax="-22" width="76" height="76" viewBox="0 0 76 76" fill="none">
-        <g transform="rotate(-24 38 38)">
-          <rect x="26" y="10" width="22" height="44" rx="5" fill="#FFD35A" stroke="#201D38" stroke-width="3"/>
-          <rect x="26" y="10" width="22" height="10" rx="4" fill="#FFB8D9" stroke="#201D38" stroke-width="3"/>
-          <path d="M26 54L37 68L48 54H26Z" fill="#FFF9EF" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M33 63L37 68L41 63H33Z" fill="#201D38"/>
-        </g>
-      </svg>
-
-      <!-- Animated Cursor SVG -->
-      <svg class="stage-cursor" data-parallax="26" width="44" height="44" viewBox="0 0 44 44" fill="none">
-        <path d="M8 6L34 18L22 22L18 35L8 6Z" fill="#6142DB" stroke="#201D38" stroke-width="3" stroke-linejoin="round"/>
-      </svg>
     </div>
   </div>
 </section>

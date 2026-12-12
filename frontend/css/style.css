@@ -5,28 +5,35 @@
    Style: 2D Cartoon Illustration + Neo-Brutalism + Paper-Cut Studio
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  /* Core Brand Palette */
-  --color-violet: #6142DB;
-  --color-violet-soft: #EDE9FE;
+  /* Core Designer's Desk Palette */
+  --color-paper: #F7F1E7;
+  --color-ink: #20242B;
+  --color-cobalt: #304FFE;
+  --color-cobalt-soft: #E8ECFF;
+  --color-tangerine: #FF7549;
+  --color-sage: #ACCAAA;
+
+  /* Semantic Palette Aliases */
+  --color-violet: var(--color-cobalt);
+  --color-violet-soft: var(--color-cobalt-soft);
   --color-yellow: #FFD35A;
-  --color-mint: #75E2BF;
-  --color-coral: #FF806E;
+  --color-mint: var(--color-sage);
+  --color-coral: var(--color-tangerine);
   --color-sky: #83D5FF;
   --color-pink: #FFB8D9;
-  --color-cream: #FFF9EF;
-  --color-ink: #201D38;
+  --color-cream: var(--color-paper);
   --color-white: #FFFFFF;
 
   /* Semantic Surface & Text Tokens (Light Mode) */
-  --bg-canvas: var(--color-cream);
+  --bg-canvas: var(--color-paper);
   --bg-surface: var(--color-white);
-  --bg-surface-alt: #FFF3DD;
-  --bg-muted: #F5EFE4;
+  --bg-surface-alt: #EFE8DA;
+  --bg-muted: #EAE2D3;
   --text-primary: var(--color-ink);
-  --text-secondary: #4C476B;
-  --text-muted: #6E688E;
+  --text-secondary: #434954;
+  --text-muted: #5C6370;
   --border-ink: var(--color-ink);
-  --border-subtle: rgba(32, 29, 56, 0.14);
+  --border-subtle: rgba(32, 36, 43, 0.14);
 
   /* Neo-Brutalist Outlines & Offset Shadows */
   --stroke-sm: 2px solid var(--border-ink);
@@ -2847,4 +2854,307 @@ button, input, select, textarea {
   .quick-edit-card { padding: 14px; }
   .quick-edit-actions .btn-primary,
   .quick-edit-actions .btn-outline { width: 100%; justify-content: center; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGNER'S DESK HERO & EXPLORE FIELD-REVEAL INTERACTION
+   ═══════════════════════════════════════════════════════════════════════════ */
+:focus-visible {
+  outline: 3px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+.hero-desk-stage {
+  position: relative;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-desk-frame {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--radius-xl);
+  border: var(--stroke-lg);
+  box-shadow: var(--shadow-offset-lg);
+  background: var(--bg-surface);
+  overflow: visible;
+}
+
+.hero-desk-photo {
+  display: block;
+  width: 100%;
+  height: 350px;
+  object-fit: cover;
+  border-radius: calc(var(--radius-xl) - 3px);
+}
+
+.desk-tape {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+.desk-tape-tl {
+  top: -14px;
+  left: 18px;
+  transform: rotate(-11deg);
+}
+.desk-tape-br {
+  bottom: -12px;
+  right: 26px;
+  transform: rotate(-6deg);
+}
+
+.desk-pencil-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.hero-editable-card {
+  position: absolute;
+  right: 22px;
+  top: 26px;
+  width: 228px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: var(--stroke-md);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  box-shadow: var(--shadow-offset-md);
+  transform: rotate(-2.4deg);
+  text-decoration: none;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform var(--transition-bounce), box-shadow var(--transition-fast);
+}
+
+.hero-editable-card:hover,
+.hero-editable-card:focus-visible {
+  transform: rotate(0deg) translateY(-4px);
+  box-shadow: 8px 8px 0 var(--color-cobalt);
+}
+
+.hero-editable-card .handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--color-white);
+  border: 2px solid var(--color-cobalt);
+  border-radius: 2px;
+}
+.hero-editable-card .handle.tl { top: -5px; left: -5px; }
+.hero-editable-card .handle.tr { top: -5px; right: -5px; }
+.hero-editable-card .handle.bl { bottom: -5px; left: -5px; }
+.hero-editable-card .handle.br { bottom: -5px; right: -5px; }
+
+.hero-card-thumb {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-ink);
+  aspect-ratio: 16 / 10;
+  background: var(--bg-surface-alt);
+}
+.hero-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero-card-chip {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: var(--color-sage);
+  color: var(--color-ink);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.hero-card-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hero-card-fields span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-surface-alt);
+  border: 1.5px dashed var(--color-ink);
+  color: var(--text-primary);
+}
+
+.hero-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--color-cobalt);
+  color: var(--color-white);
+  border: 2px solid var(--color-ink);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* Explore Card Field-Reveal Overlay (hover/focus on pointer devices; Preview button always visible for touch) */
+.card-preview-link {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card-fields-overlay {
+  position: absolute;
+  inset: 10px;
+  border-radius: 10px;
+  border: 2px dashed var(--color-cobalt);
+  background: rgba(247, 241, 231, 0.94);
+  color: var(--color-ink);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  z-index: 2;
+}
+
+[data-theme="dark"] .card-fields-overlay {
+  background: rgba(32, 36, 43, 0.94);
+  color: var(--color-paper);
+}
+
+@media (hover: hover) {
+  .template-card:hover .card-fields-overlay,
+  .card-preview-link:focus-visible .card-fields-overlay,
+  .template-card:focus-within .card-fields-overlay {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.card-fields-label {
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--color-cobalt);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+[data-theme="dark"] .card-fields-label {
+  color: var(--color-sky);
+}
+
+.card-fields-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.card-fields-pills span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-ink);
+}
+
+@media (max-width: 768px) {
+  .hero-desk-stage {
+    min-height: 300px;
+    margin-top: 12px;
+  }
+  .hero-desk-photo {
+    height: 290px;
+  }
+  .hero-editable-card {
+    width: 196px;
+    right: 14px;
+    top: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-studio,
+  .hero-studio-grid,
+  .hero-copy,
+  .hero-desk-stage,
+  .hero-desk-frame {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .hero-studio {
+    overflow-x: hidden;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .hero-title {
+    font-size: clamp(1.9rem, 9vw, 2.5rem);
+  }
+  .hero-search {
+    width: 100%;
+    max-width: 100%;
+  }
+  .hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .hero-actions .btn-primary,
+  .hero-actions .btn-outline {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .hero-desk-photo {
+    height: 240px;
+  }
+  .hero-editable-card {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: calc(100% - 24px);
+    margin: -36px auto 12px;
+    transform: rotate(-1deg);
+  }
+  .desk-pencil-marks {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-editable-card,
+  .card-fields-overlay,
+  .btn-bouncy,
+  .template-card {
+    transition: none !important;
+    animation: none !important;
+  }
+  .hero-editable-card {
+    transform: none;
+  }
 }
