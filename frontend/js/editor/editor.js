@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    const templateId = urlParams.get('template');
+    const templateId = urlParams.get('template') || urlParams.get('starter');
     const cloudIdParam = urlParams.get('cloudId');
     let projectId = urlParams.get('project');
 

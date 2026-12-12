@@ -236,6 +236,7 @@ export class GuidesManager {
                         obj.set('top', g.pos);
                         showSmartLine('h', g.pos);
                     }
+                });
                 // Snap to other unlocked objects' edges & centers
                 this.canvas.getObjects().forEach((other) => {
                     if (other === obj || other.visible === false) return;
