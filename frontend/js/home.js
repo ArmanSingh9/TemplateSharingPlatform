@@ -91,6 +91,18 @@ function initHeroParallax() {
             el.style.transform = '';
         });
     });
+
+    // Interactive palette swatches recolor the 2D artboard preview
+    const artAccent = document.getElementById('heroArtAccent');
+    const miniArt = stage.querySelector('.mini-art');
+    stage.querySelectorAll('.stage-palette-pill span').forEach((swatch) => {
+        swatch.style.cursor = 'pointer';
+        swatch.addEventListener('mouseenter', () => {
+            const color = swatch.style.backgroundColor || swatch.style.background;
+            if (artAccent && color) artAccent.setAttribute('fill', color);
+            if (miniArt && color) miniArt.style.background = color;
+        });
+    });
 }
 
 function initSearchAndFilters() {
