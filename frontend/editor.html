@@ -19,10 +19,9 @@
   <div class="ed-topbar-left">
     <a href="/" class="ed-icon-btn" title="Back to Home" aria-label="Back to Home">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
-        <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
-        <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
-        <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+        <circle cx="12" cy="12" r="9" stroke="#FFBA47" stroke-width="2"/>
+        <circle cx="12" cy="12" r="5" stroke="#C9349B" stroke-width="2"/>
+        <circle cx="12" cy="12" r="2" fill="#FFBA47"/>
       </svg>
     </a>
 
@@ -85,8 +84,8 @@
         <span>Elements</span>
       </button>
       <button type="button" class="ed-rail-tab" data-tab="uploads" role="tab" aria-selected="false">
-        <i class="ph-bold ph-upload-simple"></i>
-        <span>Uploads</span>
+        <i class="ph-bold ph-image"></i>
+        <span>Photos</span>
       </button>
       <button type="button" class="ed-rail-tab" data-tab="backgrounds" role="tab" aria-selected="false">
         <i class="ph-bold ph-paint-bucket"></i>
@@ -432,6 +431,10 @@
         </div>
       </div>
     </div>
+    <div id="mobileTextDoneBar" class="ed-mobile-text-done" style="display:none;">
+      <span>Editing text</span>
+      <button type="button" id="mobileTextDoneBtn" class="ed-btn ed-btn-primary">Done</button>
+    </div>
   </main>
 
   <!-- RIGHT PROPERTIES PANEL (collapsed until an object is selected) -->
@@ -485,6 +488,19 @@
       <div class="ed-prop-field">
         <label for="propStrokeWidth">Outline Width</label>
         <input type="number" id="propStrokeWidth" min="0" max="24" step="1" value="0">
+      </div>
+
+      <div id="multiAlignSection" class="ed-text-props" style="display:none;">
+        <hr style="border:none; border-top:1px solid var(--border-subtle); margin:4px 0;">
+        <h3 class="ed-sub-title" style="margin-top:4px;">Align Selection</h3>
+        <div class="ed-btn-strip" style="grid-template-columns: repeat(6, 1fr);">
+          <button type="button" class="ed-mini-toggle" data-prop-align="left" title="Align Left"><i class="ph-bold ph-align-left"></i></button>
+          <button type="button" class="ed-mini-toggle" data-prop-align="center-h" title="Align Center"><i class="ph-bold ph-align-center-horizontal"></i></button>
+          <button type="button" class="ed-mini-toggle" data-prop-align="right" title="Align Right"><i class="ph-bold ph-align-right"></i></button>
+          <button type="button" class="ed-mini-toggle" data-prop-align="top" title="Align Top"><i class="ph-bold ph-align-top"></i></button>
+          <button type="button" class="ed-mini-toggle" data-prop-align="center-v" title="Align Middle"><i class="ph-bold ph-align-center-vertical"></i></button>
+          <button type="button" class="ed-mini-toggle" data-prop-align="bottom" title="Align Bottom"><i class="ph-bold ph-align-bottom"></i></button>
+        </div>
       </div>
 
       <div id="replaceImageWrap" class="ed-text-props" style="display:none;">

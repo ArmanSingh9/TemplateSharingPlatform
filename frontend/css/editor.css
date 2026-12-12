@@ -1648,8 +1648,170 @@
 }
 
 /* Keep editor bottom bar clear of site cookie banner and fit 360px mobile cleanly */
-.editor-body .cookie-banner {
+.editor-body .cookie-banner,
+body.editor-body #cookieBanner {
   display: none !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NEUTRAL GRAPHITE WORKSPACE & SUNSET ACCENT EDITOR THEME
+   ═══════════════════════════════════════════════════════════════════════════ */
+body.editor-body {
+  background: #13111C;
+  color: #F6F3FA;
+}
+
+.ed-topbar {
+  background: #14121D;
+  border-bottom: 1px solid rgba(246, 243, 250, 0.12);
+}
+
+.ed-title-input {
+  background: #1D1A2B;
+  color: #F6F3FA;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  border-radius: 8px;
+}
+.ed-title-input:focus {
+  border-color: #F36A78;
+  outline: none;
+}
+
+.ed-save-status {
+  color: #C7BEDB;
+}
+
+.ed-btn,
+.ed-icon-btn {
+  background: #1E1A2C;
+  color: #F6F3FA;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+}
+.ed-btn:hover:not(:disabled),
+.ed-icon-btn:hover:not(:disabled) {
+  background: #29233C;
+  border-color: rgba(243, 106, 120, 0.45);
+}
+
+#downloadBtn.ed-btn-primary,
+.ed-mobile-text-done .ed-btn-primary {
+  background: #FFBA47;
+  color: #100E18;
+  border: 1px solid #FFBA47;
+  box-shadow: 0 6px 18px rgba(255, 186, 71, 0.28);
+  font-weight: 800;
+}
+#downloadBtn.ed-btn-primary:hover:not(:disabled),
+.ed-mobile-text-done .ed-btn-primary:hover:not(:disabled) {
+  background: #FFC666;
+  color: #100E18;
+}
+
+.ed-dropdown {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  color: #F6F3FA;
+}
+.ed-dropdown button {
+  color: #F6F3FA;
+}
+.ed-dropdown button:hover {
+  background: rgba(123, 45, 143, 0.28);
+}
+
+.ed-left-rail,
+.ed-rail-tabs,
+.ed-rail-panel,
+.ed-right-panel,
+.ed-page-strip,
+.ed-bottombar {
+  background: #161421;
+  border-color: rgba(246, 243, 250, 0.12);
+  color: #F6F3FA;
+}
+
+.ed-rail-tabs {
+  width: 68px;
+}
+
+.ed-rail-tab {
+  color: #C7BEDB;
+  background: transparent;
+  font-size: 0.61rem;
+}
+.ed-rail-tab:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #F6F3FA;
+}
+.ed-rail-tab.active {
+  background: linear-gradient(135deg, #7B2D8F, #C9349B);
+  color: #F6F3FA;
+  border: 1px solid #F36A78;
+  box-shadow: 0 4px 14px rgba(201, 52, 155, 0.35);
+}
+
+.ed-tool-block,
+.ed-mini-toggle,
+.ed-dims-select,
+.ed-props-form input[type="number"],
+.ed-props-form input[type="text"],
+.ed-font-item {
+  background: #201C2F;
+  color: #F6F3FA;
+  border: 1px solid rgba(246, 243, 250, 0.14);
+}
+.ed-mini-toggle.active,
+.ed-font-item.active {
+  background: rgba(201, 52, 155, 0.28);
+  border-color: #F36A78;
+  color: #F6F3FA;
+}
+
+/* Neutral Graphite drafting stage so whites, skin tones, and print colours read accurately */
+.ed-canvas-stage,
+[data-theme="dark"] .ed-canvas-stage {
+  background-color: #1B1C20 !important;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 0) !important;
+  background-size: 20px 20px;
+}
+
+.ed-guides-overlay {
+  pointer-events: none !important;
+}
+
+.ed-mobile-text-done {
+  position: sticky;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(20, 18, 29, 0.94);
+  border: 1px solid rgba(243, 106, 120, 0.5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #F6F3FA;
+}
+
+@media (max-width: 768px) {
+  .ed-rail-tabs {
+    width: 100%;
+  }
+  .ed-bottombar {
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .ed-bottom-left,
+  .ed-bottom-right {
+    flex-shrink: 0;
+  }
 }
 
 @media (max-width: 480px) {

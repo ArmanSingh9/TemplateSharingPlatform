@@ -15,6 +15,9 @@ export class CanvasManager {
             backgroundColor: '#FFFFFF',
             preserveObjectStacking: true,
             selection: true,
+            selectionColor: 'rgba(243, 106, 120, 0.14)',
+            selectionBorderColor: '#F36A78',
+            selectionLineWidth: 1.5,
         });
 
         // Guard against Fabric 5.3.0 stylesToArray TypeError on Textbox objects without styles
@@ -31,12 +34,12 @@ export class CanvasManager {
             window.fabric.util.__thPatchedStylesToArray = true;
         }
 
-        // Style Fabric selection boundaries & handles
+        // Style Fabric selection boundaries & handles with sunset accents
         window.fabric.Object.prototype.set({
             transparentCorners: false,
-            cornerColor: '#FFD35A',
-            cornerStrokeColor: '#201D38',
-            borderColor: '#6142DB',
+            cornerColor: '#FFBA47',
+            cornerStrokeColor: '#100E18',
+            borderColor: '#F36A78',
             cornerSize: 10,
             cornerStyle: 'circle',
             borderScaleFactor: 2,

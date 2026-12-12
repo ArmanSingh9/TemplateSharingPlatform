@@ -385,6 +385,8 @@ export class ToolbarController {
             if (sclSel) sclSel.value = obj.layoutScaleMode || 'auto';
             const roleSel = document.getElementById('propBrandRole');
             if (roleSel) roleSel.value = obj.brandRole || '';
+            const multiAlignSec = document.getElementById('multiAlignSection');
+            if (multiAlignSec) multiAlignSec.style.display = obj.type === 'activeSelection' ? 'flex' : 'none';
             const repWrap = document.getElementById('replaceImageWrap');
             if (repWrap) repWrap.style.display = obj.type === 'image' ? 'flex' : 'none';
             if (obj.type === 'image') {
@@ -412,6 +414,33 @@ export class ToolbarController {
         this.canvas.on('object:moving', syncPropsFromSelection);
         this.canvas.on('object:scaling', syncPropsFromSelection);
         this.canvas.on('object:rotating', syncPropsFromSelection);
+
+        const mobileTextDoneBar = document.getElementById('mobileTextDoneBar');
+        const mobileTextDoneBtn = document.getElementById('mobileTextDoneBtn');
+        this.canvas.on('text:editing:entered', (opt) => {
+            if (window.innerWidth <= 768 && mobileTextDoneBar) {
+                document.getElementById('leftToolPanel')?.classList.add('is-collapsed');
+                document.getElementById('rightPropsPanel')?.classList.add('is-collapsed');
+                mobileTextDoneBar.style.display = 'flex';
+                requestAnimationFrame(() => this.cm.fitToScreen());
+            }
+            if (opt?.target?.hiddenTextarea) {
+                opt.target.hiddenTextarea.scrollIntoView?.({ block: 'nearest' });
+            }
+        });
+        this.canvas.on('text:editing:exited', () => {
+            if (mobileTextDoneBar) mobileTextDoneBar.style.display = 'none';
+            syncPropsFromSelection();
+        });
+        mobileTextDoneBtn?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (active?.isEditing) {
+                active.exitEditing();
+                this.canvas.requestRenderAll();
+                this.history.pushState();
+            }
+            if (mobileTextDoneBar) mobileTextDoneBar.style.display = 'none';
+        });
 
         const updateObj = (fn) => {
             const obj = this.canvas.getActiveObject();
@@ -1385,6 +1414,14 @@ export class ToolbarController {
             btn.addEventListener('click', () => {
                 const rel = document.getElementById('alignRelativeSelect')?.value || 'page';
                 if (alignActiveObjects(this.cm, btn.getAttribute('data-align'), rel)) {
+                    this.history.pushState();
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-prop-align]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (alignActiveObjects(this.cm, btn.getAttribute('data-prop-align'), 'selection')) {
                     this.history.pushState();
                 }
             });
