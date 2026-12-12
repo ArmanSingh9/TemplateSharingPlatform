@@ -11,6 +11,7 @@
     "test:campaign": "node scripts/test-linked-campaign.js",
     "test:check": "node scripts/test-design-check.js",
     "test:rehearsal": "node scripts/test-failure-rehearsal.js",
+    "test:download": "node scripts/test-download-workflow.js",
     "check:structure": "node scripts/check-structure.js"
   }
 }

@@ -308,7 +308,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
             api.downloadTemplate(templateId);
-            window.showToast('Download started!', 'success');
         };
 
         // Star rating logic

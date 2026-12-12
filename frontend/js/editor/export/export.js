@@ -27,8 +27,21 @@ async function ensureFontsForJSON(canvasJSON) {
             o.objects.forEach((c) => { if (c.fontFamily) fams.add(c.fontFamily); });
         }
     });
-    await Promise.all([...fams].map((f) => loadFont(f)));
-    if (document.fonts?.ready) await document.fonts.ready;
+    const loadTask = (async () => {
+        await Promise.all([...fams].map((f) => loadFont(f).catch(() => {})));
+        if (document.fonts?.ready) await document.fonts.ready;
+    })();
+    await Promise.race([loadTask, new Promise((r) => setTimeout(r, 2000))]);
+}
+
+function dataUrlToBlob(dataUrl) {
+    const [meta, b64] = dataUrl.split(',');
+    const mimeMatch = /data:([^;]+);base64/.exec(meta || '');
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    const bin = atob(b64 || '');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
 }
 
 export async function renderPageToDataUrl(page, { format = 'png', quality = 0.92, jpegBg = '#FFFFFF' } = {}) {
@@ -66,13 +79,21 @@ export async function renderPageToDataUrl(page, { format = 'png', quality = 0.92
         multiplier: 1,
     });
     staticCanvas.dispose();
+    if (!dataUrl || !dataUrl.startsWith('data:image/') || dataUrl.length < 100) {
+        throw new Error('Export produced an empty or invalid image.');
+    }
     return dataUrl;
 }
 
 function triggerBlobDownload(blobOrUrl, filename) {
     const link = document.createElement('a');
-    if (blobOrUrl instanceof Blob) {
-        const url = URL.createObjectURL(blobOrUrl);
+    let blob = blobOrUrl;
+    if (typeof blobOrUrl === 'string' && blobOrUrl.startsWith('data:')) {
+        blob = dataUrlToBlob(blobOrUrl);
+    }
+    if (blob instanceof Blob) {
+        if (blob.size === 0) throw new Error('Generated download file is empty.');
+        const url = URL.createObjectURL(blob);
         link.href = url;
         link.download = filename;
         document.body.appendChild(link);
@@ -136,6 +157,7 @@ export async function runExportJob({
 
     // Single Image Export
     if (pages.length === 1) {
+        if (signal?.cancelled) return { cancelled: true, count: 0 };
         onProgress?.(1, 1, pages[0].name);
         const ext = format === 'jpeg' ? 'jpg' : format;
         const dataUrl = await renderPageToDataUrl(pages[0], { format, quality, jpegBg });

@@ -2269,6 +2269,14 @@ export class ToolbarController {
         };
 
         this.openExportModal = () => {
+            const activeObj = this.cm.canvas.getActiveObject();
+            if (activeObj && activeObj.isEditing && typeof activeObj.exitEditing === 'function') {
+                activeObj.exitEditing();
+            }
+            this.cm.canvas.discardActiveObject();
+            this.cm.canvas.renderAll();
+            this.pageManager?.syncCurrentPageSnapshot(false);
+
             const all = getAllPages();
             const curIdx = this.pageManager ? this.pageManager.activeIndex : 0;
             if (pagesBox) {
@@ -2302,6 +2310,15 @@ export class ToolbarController {
         cancelBtn?.addEventListener('click', closeModal);
 
         startBtn?.addEventListener('click', async () => {
+            if (activeSignal) return;
+            const activeObj = this.cm.canvas.getActiveObject();
+            if (activeObj && activeObj.isEditing && typeof activeObj.exitEditing === 'function') {
+                activeObj.exitEditing();
+            }
+            this.cm.canvas.discardActiveObject();
+            this.cm.canvas.renderAll();
+            this.pageManager?.syncCurrentPageSnapshot(false);
+
             const targets = getTargetPages();
             if (targets.length === 0) {
                 window.showToast?.('Select at least one page to export', 'error');
