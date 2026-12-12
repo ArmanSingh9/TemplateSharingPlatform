@@ -9,6 +9,8 @@
     <link rel="stylesheet" href="/css/editor.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.1/dist/fabric.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body class="editor-body">
 
@@ -777,6 +779,74 @@
       <button type="button" id="cutoutCancelBtn" class="ed-btn">Cancel</button>
       <button type="button" id="cutoutApplyBtn" class="ed-btn ed-btn-primary">
         <i class="ph-bold ph-check"></i> Apply Cutout
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- UNIFIED EXPORT PANEL MODAL -->
+<div class="quick-modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+  <div class="quick-modal ed-size-modal" style="max-width:540px;">
+    <button type="button" class="quick-modal-close" id="closeExportModal" aria-label="Close export panel">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <h2 id="exportModalTitle" style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; margin-bottom:14px;">Export Design</h2>
+
+    <div class="ed-props-form">
+      <div class="ed-prop-field">
+        <label for="exportFormatSelect">File Format</label>
+        <select id="exportFormatSelect" class="ed-dims-select" style="height:36px;">
+          <option value="png">PNG (Supports Transparency)</option>
+          <option value="jpeg">JPEG (Solid Background)</option>
+          <option value="webp">WebP (Adjustable Quality)</option>
+          <option value="pdf">PDF (One Design Page per PDF Page)</option>
+        </select>
+      </div>
+
+      <div id="exportJpegBgWrap" class="ed-prop-row" style="display:none;">
+        <label for="exportJpegBg">JPEG Background Colour</label>
+        <input type="color" id="exportJpegBg" value="#FFFFFF">
+      </div>
+
+      <div id="exportQualityWrap" class="ed-prop-field" style="display:none;">
+        <label for="exportQualityRange">Quality (<span id="exportQualityVal">92</span>%)</label>
+        <input type="range" id="exportQualityRange" min="10" max="100" value="92">
+      </div>
+
+      <div id="exportDpiWrap" class="ed-prop-field" style="display:none;">
+        <label for="exportDpiSelect">Print DPI</label>
+        <select id="exportDpiSelect" class="ed-dims-select" style="height:36px;">
+          <option value="96">96 DPI (Screen)</option>
+          <option value="150">150 DPI (Standard Print)</option>
+          <option value="300" selected>300 DPI (High-Res Print)</option>
+        </select>
+      </div>
+
+      <div class="ed-prop-field">
+        <label for="exportScopeSelect">Pages</label>
+        <select id="exportScopeSelect" class="ed-dims-select" style="height:36px;">
+          <option value="current">Current Page</option>
+          <option value="selected">Selected Pages</option>
+          <option value="all">All Pages</option>
+        </select>
+      </div>
+
+      <div id="exportPageCheckboxes" class="ed-export-pages-box" style="display:none;"></div>
+
+      <div id="exportDimsSummary" class="ed-pixel-preview">Output: 1200 &times; 800 px</div>
+
+      <div id="exportProgressWrap" style="display:none;">
+        <div id="exportProgressText" style="font-size:0.8rem; font-weight:700; margin-bottom:6px;">Preparing export...</div>
+        <div style="height:10px; border:var(--stroke-sm); border-radius:999px; overflow:hidden; background:var(--bg-surface-alt);">
+          <div id="exportProgressBar" style="height:100%; width:0%; background:var(--color-mint); transition:width 0.15s;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ed-size-modal-footer">
+      <button type="button" id="exportCancelBtn" class="ed-btn">Cancel</button>
+      <button type="button" id="exportStartBtn" class="ed-btn ed-btn-primary">
+        <i class="ph-bold ph-download-simple"></i> Export Now
       </button>
     </div>
   </div>

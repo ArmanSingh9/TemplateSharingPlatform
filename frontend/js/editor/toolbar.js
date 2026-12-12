@@ -1,5 +1,5 @@
 import { saveProject, clearSavedProject } from './storage.js';
-import { exportCanvasAsPng } from './export.js';
+import { runExportJob, computePhysicalMm } from './export.js';
 import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
 import {
     getAllFonts, getFavoriteFonts, toggleFavoriteFont,
@@ -58,6 +58,7 @@ export class ToolbarController {
         this._bindCutoutTool();
         this._bindAlignAndGroupControls();
         this._bindElementsAndPen();
+        this._bindExportPanel();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -239,9 +240,8 @@ export class ToolbarController {
             window.showToast?.('Design saved locally!', 'success');
         };
 
-        const doDownload = async () => {
-            await exportCanvasAsPng(this.cm, this.titleInput?.value);
-            window.showToast?.('PNG downloaded!', 'success');
+        const doDownload = () => {
+            this.openExportModal?.();
         };
 
         document.getElementById('saveBtn')?.addEventListener('click', doSave);
@@ -1696,6 +1696,148 @@ export class ToolbarController {
                 this.canvas.requestRenderAll();
                 this.history.pushState();
                 this.layers.render();
+            }
+        });
+    }
+
+    _bindExportPanel() {
+        const modal = document.getElementById('exportModal');
+        const closeBtn = document.getElementById('closeExportModal');
+        const cancelBtn = document.getElementById('exportCancelBtn');
+        const startBtn = document.getElementById('exportStartBtn');
+        const formatSel = document.getElementById('exportFormatSelect');
+        const scopeSel = document.getElementById('exportScopeSelect');
+        const jpegBgWrap = document.getElementById('exportJpegBgWrap');
+        const jpegBgIn = document.getElementById('exportJpegBg');
+        const qualWrap = document.getElementById('exportQualityWrap');
+        const qualIn = document.getElementById('exportQualityRange');
+        const qualVal = document.getElementById('exportQualityVal');
+        const dpiWrap = document.getElementById('exportDpiWrap');
+        const dpiSel = document.getElementById('exportDpiSelect');
+        const pagesBox = document.getElementById('exportPageCheckboxes');
+        const dimsSummary = document.getElementById('exportDimsSummary');
+        const progWrap = document.getElementById('exportProgressWrap');
+        const progText = document.getElementById('exportProgressText');
+        const progBar = document.getElementById('exportProgressBar');
+        if (!modal) return;
+
+        let activeSignal = null;
+
+        const getAllPages = () => {
+            if (this.pageManager) {
+                this.pageManager.syncCurrentPageSnapshot(false);
+                return this.pageManager.pages.map((p, idx) => ({ ...p, originalIndex: idx + 1 }));
+            }
+            return [{
+                name: 'Page 1',
+                width: this.cm.logicalWidth,
+                height: this.cm.logicalHeight,
+                canvasJSON: this.canvas.toJSON(),
+                originalIndex: 1,
+            }];
+        };
+
+        const getTargetPages = () => {
+            const all = getAllPages();
+            const scope = scopeSel?.value || 'current';
+            if (scope === 'all') return all;
+            if (scope === 'selected' && pagesBox) {
+                const checked = new Set(
+                    Array.from(pagesBox.querySelectorAll('input:checked')).map((c) => Number(c.value))
+                );
+                return all.filter((_, idx) => checked.has(idx));
+            }
+            const curIdx = this.pageManager ? this.pageManager.activeIndex : 0;
+            return [all[curIdx] || all[0]];
+        };
+
+        const refreshSummary = () => {
+            const fmt = formatSel?.value || 'png';
+            if (jpegBgWrap) jpegBgWrap.style.display = fmt === 'jpeg' ? 'flex' : 'none';
+            if (qualWrap) qualWrap.style.display = (fmt === 'jpeg' || fmt === 'webp') ? 'flex' : 'none';
+            if (dpiWrap) dpiWrap.style.display = fmt === 'pdf' ? 'flex' : 'none';
+            if (pagesBox) pagesBox.style.display = scopeSel?.value === 'selected' ? 'flex' : 'none';
+
+            const targets = getTargetPages();
+            const p = targets[0] || { width: this.cm.logicalWidth, height: this.cm.logicalHeight };
+            const dpi = Number(dpiSel?.value) || 300;
+            const { widthMm, heightMm } = computePhysicalMm(p.width, p.height, dpi);
+            const countNote = targets.length > 1 ? ` (${targets.length} pages${fmt !== 'pdf' ? ' → ZIP' : ''})` : '';
+
+            if (dimsSummary) {
+                dimsSummary.textContent = fmt === 'pdf'
+                    ? `Print: ${widthMm} × ${heightMm} mm @ ${dpi} DPI${countNote}`
+                    : `Output: ${p.width} × ${p.height} px${countNote}`;
+            }
+        };
+
+        this.openExportModal = () => {
+            const all = getAllPages();
+            const curIdx = this.pageManager ? this.pageManager.activeIndex : 0;
+            if (pagesBox) {
+                pagesBox.innerHTML = all.map((p, idx) => `
+                    <label class="ed-check-row" style="font-size:0.78rem;">
+                        <input type="checkbox" value="${idx}" ${idx === curIdx ? 'checked' : ''}>
+                        <span>${p.name}</span>
+                    </label>
+                `).join('');
+                pagesBox.querySelectorAll('input').forEach((c) => c.addEventListener('change', refreshSummary));
+            }
+            if (progWrap) progWrap.style.display = 'none';
+            if (progBar) progBar.style.width = '0%';
+            if (startBtn) startBtn.disabled = false;
+            refreshSummary();
+            modal.classList.add('open');
+        };
+
+        formatSel?.addEventListener('change', refreshSummary);
+        scopeSel?.addEventListener('change', refreshSummary);
+        dpiSel?.addEventListener('change', refreshSummary);
+        qualIn?.addEventListener('input', () => {
+            if (qualVal) qualVal.textContent = qualIn.value;
+        });
+
+        const closeModal = () => {
+            if (activeSignal) activeSignal.cancelled = true;
+            modal.classList.remove('open');
+        };
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+
+        startBtn?.addEventListener('click', async () => {
+            const targets = getTargetPages();
+            if (targets.length === 0) {
+                window.showToast?.('Select at least one page to export', 'error');
+                return;
+            }
+
+            activeSignal = { cancelled: false };
+            startBtn.disabled = true;
+            if (progWrap) progWrap.style.display = 'block';
+
+            try {
+                const res = await runExportJob({
+                    pages: targets,
+                    title: this.titleInput?.value,
+                    format: formatSel?.value || 'png',
+                    quality: (Number(qualIn?.value) || 92) / 100,
+                    jpegBg: jpegBgIn?.value || '#FFFFFF',
+                    dpi: Number(dpiSel?.value) || 300,
+                    signal: activeSignal,
+                    onProgress: (cur, total, name) => {
+                        if (progText) progText.textContent = `Exporting ${name} (${cur}/${total})...`;
+                        if (progBar) progBar.style.width = `${Math.round((cur / total) * 100)}%`;
+                    },
+                });
+                if (!res.cancelled) {
+                    window.showToast?.(`Exported ${res.count} page${res.count !== 1 ? 's' : ''}!`, 'success');
+                    modal.classList.remove('open');
+                }
+            } catch (err) {
+                window.showToast?.(err.message || 'Export failed', 'error');
+            } finally {
+                activeSignal = null;
+                startBtn.disabled = false;
             }
         });
     }
