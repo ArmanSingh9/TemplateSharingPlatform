@@ -1790,6 +1790,10 @@ export class ToolbarController {
         tplSel.addEventListener('change', renderMapping);
 
         const openModal = () => {
+            const curPage = all[curIdx] || { width: this.cm.logicalWidth, height: this.cm.logicalHeight };
+            if (dpiSel && !dpiSel.dataset.userChanged) {
+                dpiSel.value = (curPage.width <= 1300 && curPage.height <= 1600) ? '96' : '300';
+            }
             if (progWrap) progWrap.style.display = 'none';
             if (progBar) progBar.style.width = '0%';
             renderMapping();
@@ -2374,6 +2378,10 @@ export class ToolbarController {
                 `).join('');
                 pagesBox.querySelectorAll('input').forEach((c) => c.addEventListener('change', refreshSummary));
             }
+            const curPage = all[curIdx] || { width: this.cm.logicalWidth, height: this.cm.logicalHeight };
+            if (dpiSel && !dpiSel.dataset.userChanged) {
+                dpiSel.value = (curPage.width <= 1300 && curPage.height <= 1600) ? '96' : '300';
+            }
             if (progWrap) progWrap.style.display = 'none';
             if (progBar) progBar.style.width = '0%';
             if (startBtn) startBtn.disabled = false;
@@ -2383,7 +2391,10 @@ export class ToolbarController {
 
         formatSel?.addEventListener('change', refreshSummary);
         scopeSel?.addEventListener('change', refreshSummary);
-        dpiSel?.addEventListener('change', refreshSummary);
+        dpiSel?.addEventListener('change', () => {
+            dpiSel.dataset.userChanged = 'true';
+            refreshSummary();
+        });
         qualIn?.addEventListener('input', () => {
             if (qualVal) qualVal.textContent = qualIn.value;
         });
