@@ -1,5 +1,6 @@
 import { BATCH_A_TEMPLATES } from './batches/batchA.js';
 import { BATCH_B_TEMPLATES } from './batches/batchB.js';
+import { BATCH_C_TEMPLATES } from './batches/batchC.js';
 
 const previewCache = new Map();
 
@@ -341,7 +342,7 @@ export const STARTER_TEMPLATES = [
 ];
 
 export function getStarterTemplates() {
-    return [...STARTER_TEMPLATES, ...BATCH_A_TEMPLATES, ...BATCH_B_TEMPLATES];
+    return [...STARTER_TEMPLATES, ...BATCH_A_TEMPLATES, ...BATCH_B_TEMPLATES, ...BATCH_C_TEMPLATES];
 }
 
 export function getStarterTemplateById(id) {
