@@ -1165,3 +1165,34 @@
   font-size: 0.78rem;
   font-weight: 700;
 }
+
+.ed-elements-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.ed-element-card {
+  border: var(--stroke-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  padding: 8px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.ed-element-card svg {
+  width: 34px;
+  height: 34px;
+}
+.ed-element-card:hover {
+  background: var(--color-yellow);
+  color: var(--color-ink);
+}

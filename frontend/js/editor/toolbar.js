@@ -26,6 +26,7 @@ import {
 } from './adjustments.js';
 import { floodFillMask, composeCutoutImage } from './cutout.js';
 import { alignActiveObjects, distributeActiveObjects } from './align.js';
+import { ELEMENT_CATEGORIES, ELEMENTS_CATALOG } from './elements.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -55,6 +56,7 @@ export class ToolbarController {
         this._bindAdjustPhotoControls();
         this._bindCutoutTool();
         this._bindAlignAndGroupControls();
+        this._bindElementsAndPen();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -289,6 +291,8 @@ export class ToolbarController {
             propOpacityVal.textContent = `${op}%`;
             propFill.value = toHexColor(obj.fill, '#6142DB');
             propStroke.value = toHexColor(obj.stroke, '#201D38');
+            const swIn = document.getElementById('propStrokeWidth');
+            if (swIn) swIn.value = Math.round(obj.strokeWidth || 0);
             const repWrap = document.getElementById('replaceImageWrap');
             if (repWrap) repWrap.style.display = obj.type === 'image' ? 'flex' : 'none';
             if (obj.type === 'image') {
@@ -364,6 +368,11 @@ export class ToolbarController {
             }
         });
         propStroke?.addEventListener('change', () => this.history.pushState());
+
+        const propStrokeWidth = document.getElementById('propStrokeWidth');
+        propStrokeWidth?.addEventListener('change', () => updateObj((o) => {
+            o.set('strokeWidth', Math.max(0, Number(propStrokeWidth.value) || 0));
+        }));
 
         document.getElementById('duplicateObjBtn')?.addEventListener('click', () => this.cm.duplicateActive());
         document.getElementById('deleteObjBtn')?.addEventListener('click', () => this.cm.deleteActive());
@@ -1575,6 +1584,117 @@ export class ToolbarController {
                 closeModal();
                 window.showToast?.('Cutout mask applied!', 'success');
             });
+        });
+    }
+
+    _bindElementsAndPen() {
+        const searchIn = document.getElementById('elementSearchInput');
+        const catTabs = document.getElementById('elementCatTabs');
+        const gridEl = document.getElementById('elementsGrid');
+        let activeCat = 'All';
+
+        const renderElements = () => {
+            if (!gridEl) return;
+            const q = (searchIn?.value || '').trim().toLowerCase();
+            const items = ELEMENTS_CATALOG.filter((el) => {
+                if (activeCat !== 'All' && el.category !== activeCat) return false;
+                if (q && !`${el.name} ${el.tags} ${el.category}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            gridEl.innerHTML = items.map((el) => `
+                <button type="button" class="ed-element-card" data-el-id="${el.id}">
+                    ${el.svgPreview}
+                    <span>${el.name}</span>
+                </button>
+            `).join('') || `<p style="grid-column:1/-1; font-size:0.78rem; color:var(--text-muted);">No matching elements</p>`;
+
+            gridEl.querySelectorAll('[data-el-id]').forEach((card) => {
+                card.addEventListener('click', () => {
+                    const item = ELEMENTS_CATALOG.find((x) => x.id === card.getAttribute('data-el-id'));
+                    if (!item) return;
+                    const created = item.create(this.cm.logicalWidth / 2, this.cm.logicalHeight / 2);
+                    const list = Array.isArray(created) ? created : [created];
+                    list.forEach((o) => this.canvas.add(o));
+                    if (list.length > 1) {
+                        this.canvas.setActiveObject(new window.fabric.ActiveSelection(list, { canvas: this.canvas }));
+                    } else if (list[0]) {
+                        this.canvas.setActiveObject(list[0]);
+                    }
+                    this.canvas.requestRenderAll();
+                    this.history.pushState();
+                    this.layers.render();
+                });
+            });
+        };
+
+        if (catTabs) {
+            catTabs.innerHTML = ELEMENT_CATEGORIES.map((c) => `
+                <button type="button" class="${c === activeCat ? 'active' : ''}" data-el-cat="${c}">${c}</button>
+            `).join('');
+            catTabs.querySelectorAll('[data-el-cat]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeCat = btn.getAttribute('data-el-cat');
+                    catTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+                    renderElements();
+                });
+            });
+        }
+
+        searchIn?.addEventListener('input', renderElements);
+        renderElements();
+
+        // Freehand Pen
+        const penBtn = document.getElementById('penModeBtn');
+        const penSize = document.getElementById('penSizeInput');
+        const penSmooth = document.getElementById('penSmoothInput');
+        const penColor = document.getElementById('penColorInput');
+        let strokeCount = 1;
+
+        const syncBrush = () => {
+            if (!this.canvas.freeDrawingBrush) {
+                this.canvas.freeDrawingBrush = new window.fabric.PencilBrush(this.canvas);
+            }
+            this.canvas.freeDrawingBrush.width = Math.max(1, Number(penSize?.value) || 6);
+            this.canvas.freeDrawingBrush.color = penColor?.value || '#201D38';
+            this.canvas.freeDrawingBrush.decimate = Math.max(0, Number(penSmooth?.value) || 4);
+        };
+
+        penBtn?.addEventListener('click', () => {
+            const next = !this.canvas.isDrawingMode;
+            this.canvas.isDrawingMode = next;
+            if (next) syncBrush();
+            penBtn.setAttribute('aria-pressed', String(next));
+            penBtn.innerHTML = next
+                ? '<i class="ph-bold ph-pen-nib"></i> Disable Freehand Pen'
+                : '<i class="ph-bold ph-pen-nib"></i> Enable Freehand Pen';
+        });
+
+        [penSize, penSmooth, penColor].forEach((el) => el?.addEventListener('input', syncBrush));
+
+        this.canvas.on('path:created', (opt) => {
+            if (opt.path) {
+                opt.path.set('layerName', `Brush Stroke #${strokeCount++}`);
+                this.history.pushState();
+                this.layers.render();
+            }
+        });
+
+        // Double-click a Group containing text to ungroup & edit text seamlessly
+        this.canvas.on('mouse:dblclick', (opt) => {
+            const target = opt.target;
+            if (!target || target.type !== 'group' || target.locked) return;
+            const hasText = target.getObjects().some((o) => o.type === 'textbox' || o.type === 'i-text' || o.type === 'text');
+            if (!hasText) return;
+            const items = target.toActiveSelection().getObjects();
+            const textObj = items.find((o) => o.type === 'textbox' || o.type === 'i-text' || o.type === 'text');
+            if (textObj) {
+                this.canvas.setActiveObject(textObj);
+                textObj.enterEditing?.();
+                this.canvas.requestRenderAll();
+                this.history.pushState();
+                this.layers.render();
+            }
         });
     }
 }
