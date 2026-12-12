@@ -50,6 +50,10 @@ const designSchema = new mongoose.Schema({
         }],
         default: [],
     },
+    campaign: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null,
+    },
     trashedAt: {
         type: Date,
         default: null,

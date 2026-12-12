@@ -22,6 +22,8 @@ export const IMAGE_CUSTOM_PROPS = [
     'layoutScaleMode',
     'focalPoint',
     'brandRole',
+    'campaignField',
+    'campaignFieldId',
 ];
 
 export function validateAndDecodeImageFile(file) {

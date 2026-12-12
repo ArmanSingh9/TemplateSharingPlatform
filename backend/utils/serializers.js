@@ -53,6 +53,7 @@ function serializeDesignDocument(d) {
         pages: normalizedPages,
         activePageIndex: obj.activePageIndex || 0,
         assets: Array.isArray(obj.assets) ? obj.assets : [],
+        campaign: obj.campaign || null,
     };
 }
 

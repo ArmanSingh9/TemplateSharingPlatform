@@ -13,9 +13,11 @@ export async function saveProjectToDevice(canvasManager, title, projectId, pageM
     const multi = pageManager ? pageManager.getSerializableState() : null;
     const activeThumb = multi?.pages?.[multi.activePageIndex]?.thumb || '';
 
+    const campaign = opts.campaign ?? pageManager?.campaign ?? null;
     const payload = {
         id,
         ownerKey: getCurrentOwnerKey(),
+        documentVersion: campaign ? 3 : (multi?.pages?.length > 1 ? 2 : 1),
         title: (title || 'Untitled Design').trim() || 'Untitled Design',
         width: canvasManager.logicalWidth,
         height: canvasManager.logicalHeight,
@@ -23,6 +25,7 @@ export async function saveProjectToDevice(canvasManager, title, projectId, pageM
         updatedAt: new Date().toISOString(),
         canvasJSON: canvasManager.canvas.toJSON(IMAGE_CUSTOM_PROPS),
         ...(multi ? { pages: multi.pages, activePageIndex: multi.activePageIndex } : {}),
+        ...(campaign ? { campaign } : {}),
     };
 
     const savedRecord = await saveDraftSafe(payload, opts);

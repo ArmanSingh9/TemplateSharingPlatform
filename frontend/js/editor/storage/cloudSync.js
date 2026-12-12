@@ -68,13 +68,14 @@ export async function syncLocalDraftToCloud(localRecord, { expectedCloudRevision
 
     const payload = {
         title: localRecord.title || 'Untitled Design',
-        documentVersion: 1,
+        documentVersion: localRecord.campaign ? 3 : (localRecord.documentVersion || 1),
         width: localRecord.width,
         height: localRecord.height,
         thumb: localRecord.thumb || '',
         pages: cloudPages,
         activePageIndex: localRecord.activePageIndex || 0,
         assets: uploadedAssets,
+        ...(localRecord.campaign ? { campaign: localRecord.campaign } : {}),
     };
 
     let cloudDesign;

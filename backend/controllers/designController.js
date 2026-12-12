@@ -42,11 +42,11 @@ const getDesignById = async (req, res) => {
 // @route   POST /api/designs
 const createDesign = async (req, res) => {
     try {
-        const { title, documentVersion, width, height, thumb, pages, activePageIndex, assets } = req.body;
+        const { title, documentVersion, width, height, thumb, pages, activePageIndex, assets, campaign } = req.body;
         const design = await Design.create({
             owner: req.user._id,
             title: (title || 'Untitled Design').trim() || 'Untitled Design',
-            documentVersion: documentVersion || 1,
+            documentVersion: documentVersion || (campaign ? 3 : 1),
             revision: 1,
             width: width || 1200,
             height: height || 800,
@@ -54,6 +54,7 @@ const createDesign = async (req, res) => {
             pages: Array.isArray(pages) ? pages : [],
             activePageIndex: activePageIndex || 0,
             assets: Array.isArray(assets) ? assets : [],
+            campaign: campaign || null,
             trashedAt: null,
         });
         res.status(201).json(design);
@@ -75,7 +76,7 @@ const updateDesign = async (req, res) => {
         }
 
         const {
-            title, width, height, thumb, pages, activePageIndex, assets,
+            title, documentVersion, width, height, thumb, pages, activePageIndex, assets, campaign,
             expectedRevision, forceOverwrite,
         } = req.body;
 
@@ -92,12 +93,14 @@ const updateDesign = async (req, res) => {
         }
 
         if (title !== undefined) design.title = title.trim() || 'Untitled Design';
+        if (documentVersion !== undefined) design.documentVersion = documentVersion;
         if (width !== undefined) design.width = width;
         if (height !== undefined) design.height = height;
         if (thumb !== undefined) design.thumb = thumb;
         if (Array.isArray(pages)) design.pages = pages;
         if (activePageIndex !== undefined) design.activePageIndex = activePageIndex;
         if (Array.isArray(assets)) design.assets = assets;
+        if (campaign !== undefined) design.campaign = campaign;
         design.revision += 1;
 
         const updated = await design.save();
