@@ -7,6 +7,95 @@ const EDITABLE_FORMATS = new Set(['PPTX', 'PPT', 'DOCX', 'DOC', 'XLSX', 'XLS', '
 const HISTORY_KEY = 'templatehub_search_history';
 const BOOKMARKS_KEY = 'templatehub_bookmarks';
 const RECENTLY_VIEWED_KEY = 'recentlyViewedTemplates';
+const EXPLORE_SCROLL_KEY = 'templatehub_explore_scroll';
+
+function getTemplateDimensions(t) {
+    const w = Number(t.width || t.canvasJSON?.width || 0);
+    const h = Number(t.height || t.canvasJSON?.height || 0);
+    if (w > 0 && h > 0) {
+        const ori = w === h ? 'square' : (w > h ? 'landscape' : 'portrait');
+        return {
+            width: w,
+            height: h,
+            aspectRatio: `${w} / ${h}`,
+            dimsLabel: `${w} × ${h} px`,
+            orientation: (t.orientation || ori).toLowerCase(),
+        };
+    }
+    const ori = (t.orientation || '').toLowerCase();
+    if (ori === 'portrait') return { width: 0, height: 0, aspectRatio: '3 / 4', dimsLabel: 'Portrait', orientation: 'portrait' };
+    if (ori === 'square') return { width: 0, height: 0, aspectRatio: '1 / 1', dimsLabel: 'Square', orientation: 'square' };
+    if (ori === 'landscape') return { width: 0, height: 0, aspectRatio: '16 / 9', dimsLabel: 'Landscape', orientation: 'landscape' };
+    return { width: 0, height: 0, aspectRatio: '4 / 3', dimsLabel: getFileFormat(t), orientation: '' };
+}
+
+function matchesFormatFilter(t, filterVal) {
+    if (!filterVal) return true;
+    const f = filterVal.toUpperCase();
+    const dims = getTemplateDimensions(t);
+    const cat = `${t.category || ''} ${t.subcategory || ''} ${t.title || ''}`.toLowerCase();
+    if (f === 'THUMBNAIL') return cat.includes('thumbnail') || (dims.width === 1280 && dims.height === 720);
+    if (f === 'POSTER') return cat.includes('poster') || cat.includes('flyer') || cat.includes('rate card') || cat.includes('menu');
+    if (f === 'STORY') return cat.includes('story') || cat.includes('status') || (dims.width === 1080 && dims.height === 1920);
+    if (f === 'SQUARE') return dims.orientation === 'square' || (dims.width > 0 && dims.width === dims.height);
+    if (f === 'DOCUMENT') return /resume|cv|certificate|timetable|assignment|brochure|catalogue|proposal|deck|card|id card/.test(cat);
+    return getFileFormat(t) === f;
+}
+
+function matchesAudienceFilter(t, audienceVal) {
+    if (!audienceVal) return true;
+    const text = `${t.category || ''} ${t.subcategory || ''} ${t.title || ''} ${t.description || ''}`.toLowerCase();
+    if (audienceVal === 'students') {
+        return /resume|student|timetable|college|certificate|assignment|educational|tuition|club|exam|school/.test(text);
+    }
+    if (audienceVal === 'creators') {
+        return /thumbnail|youtube|gaming|stream|livestream|banner|instagram|carousel|creator|photography|linkedin/.test(text);
+    }
+    if (audienceVal === 'business') {
+        return /repair|salon|restaurant|menu|bakery|visiting card|business|shop|sale|offer|quotation|electrician|tailoring|tiffin|catalogue|proposal|advertisement/.test(text);
+    }
+    if (audienceVal === 'events') {
+        return /birthday|wedding|gurpurab|diwali|festival|fest|invitation|greeting|exhibition|celebration|collage/.test(text);
+    }
+    return true;
+}
+
+function getEditableLayerHighlight(t) {
+    if (!t?.canvasJSON?.objects || !Array.isArray(t.quickEditFields) || t.quickEditFields.length === 0) {
+        return null;
+    }
+    const cw = Number(t.width || t.canvasJSON.width || 0);
+    const ch = Number(t.height || t.canvasJSON.height || 0);
+    if (!cw || !ch) return null;
+
+    const preferred = t.quickEditFields.find((f) => f.type === 'text' && /headline|title|heading|name|shop/i.test(`${f.key} ${f.label}`))
+        || t.quickEditFields.find((f) => f.type === 'image' && f.insertBox)
+        || t.quickEditFields.find((f) => f.type === 'text' || f.type === 'textarea')
+        || t.quickEditFields[0];
+    if (!preferred) return null;
+
+    let box = preferred.insertBox || null;
+    if (!box && preferred.layerName) {
+        const obj = t.canvasJSON.objects.find((o) => o.layerName === preferred.layerName);
+        if (obj) {
+            const ow = (obj.width || 240) * (obj.scaleX || 1);
+            const oh = (obj.height || (obj.fontSize ? obj.fontSize * 1.45 : 64)) * (obj.scaleY || 1);
+            box = { left: obj.left || 40, top: obj.top || 40, width: ow, height: oh };
+        }
+    }
+    if (!box) return null;
+
+    const leftPct = Math.max(3, Math.min(86, (box.left / cw) * 100));
+    const topPct = Math.max(3, Math.min(86, (box.top / ch) * 100));
+    const widthPct = Math.max(14, Math.min(94 - leftPct, (box.width / cw) * 100));
+    const heightPct = Math.max(9, Math.min(94 - topPct, (box.height / ch) * 100));
+
+    const shortLabel = preferred.type === 'image'
+        ? 'Editable photo'
+        : `Editable ${(preferred.label || 'headline').toLowerCase()}`;
+
+    return { leftPct, topPct, widthPct, heightPct, label: shortLabel };
+}
 
 function escapeHtml(str = '') {
     return String(str)
@@ -75,6 +164,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const subcategorySelect = document.getElementById('subcategorySelect');
     const orientationSelect = document.getElementById('orientationSelect');
     const formatSelect = document.getElementById('formatSelect');
+    const audienceSelect = document.getElementById('audienceSelect');
     const editableToggle = document.getElementById('editableToggle');
     const bookmarksToggle = document.getElementById('bookmarksToggle');
     const savedCountBadge = document.getElementById('savedCountBadge');
@@ -115,6 +205,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         color: urlParams.get('color') || '',
         orientation: urlParams.get('orientation') || '',
         format: urlParams.get('format') || '',
+        audience: urlParams.get('audience') || '',
         editable: urlParams.get('editable') === 'true',
         savedOnly: urlParams.get('saved') === 'true',
         sort: urlParams.get('sort') || 'newest',
@@ -143,6 +234,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         setOrDel('color', state.color);
         setOrDel('orientation', state.orientation);
         setOrDel('format', state.format);
+        setOrDel('audience', state.audience);
         setOrDel('editable', state.editable ? 'true' : '');
         setOrDel('saved', state.savedOnly ? 'true' : '');
         setOrDel('sort', state.sort, 'newest');
@@ -162,6 +254,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (subcategorySelect) subcategorySelect.value = state.subcategory;
         if (orientationSelect) orientationSelect.value = state.orientation;
         if (formatSelect) formatSelect.value = state.format;
+        if (audienceSelect) audienceSelect.value = state.audience;
 
         document.querySelectorAll('.color-dot').forEach((dot) => {
             dot.classList.toggle('active', (dot.getAttribute('data-color') || '') === state.color);
@@ -209,6 +302,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (state.color) chips.push({ key: 'color', label: `Colour: ${state.color}` });
         if (state.orientation) chips.push({ key: 'orientation', label: `Orientation: ${state.orientation}` });
         if (state.format) chips.push({ key: 'format', label: `Format: ${state.format}` });
+        if (state.audience) chips.push({ key: 'audience', label: `Audience: ${state.audience}` });
         if (state.editable) chips.push({ key: 'editable', label: 'Editable Only' });
         if (state.savedOnly) chips.push({ key: 'savedOnly', label: 'Saved Bookmarks' });
         if (state.search) chips.push({ key: 'search', label: `Search: "${state.search}"` });
@@ -236,55 +330,66 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    function renderLayerHighlightHtml(highlight) {
+        if (!highlight) return '';
+        return `
+            <div class="card-layer-focus" aria-hidden="true" style="left:${highlight.leftPct.toFixed(1)}%; top:${highlight.topPct.toFixed(1)}%; width:${highlight.widthPct.toFixed(1)}%; height:${highlight.heightPct.toFixed(1)}%;">
+              <span class="layer-corner tl"></span>
+              <span class="layer-corner tr"></span>
+              <span class="layer-corner bl"></span>
+              <span class="layer-corner br"></span>
+              <span class="card-layer-label">${escapeHtml(highlight.label)}</span>
+            </div>
+        `;
+    }
+
     function buildExploreCard(t, delay = 0) {
         const format = getFileFormat(t);
         const editable = isTemplateEditable(t);
+        const dims = getTemplateDimensions(t);
+        const layerHighlight = getEditableLayerHighlight(t);
         const bookmarks = getBookmarks();
         const isSaved = bookmarks.includes(t._id);
         const creatorName = t.uploadedBy?.name || 'Anonymous';
         const initials = creatorName.substring(0, 2).toUpperCase();
         const ratingHtml = t.averageRating
-            ? `<span class="stat-item"><i class="ph-fill ph-star" style="color:var(--color-yellow)"></i> ${t.averageRating.toFixed(1)}</span>`
-            : `<span class="stat-item" style="font-size:0.72rem; color:var(--color-mint); font-weight:800;">NEW</span>`;
+            ? `<span class="stat-item"><i class="ph-fill ph-star" style="color:var(--color-gold)"></i> ${t.averageRating.toFixed(1)}</span>`
+            : `<span class="stat-item" style="font-size:0.72rem; color:var(--color-coral); font-weight:800;">NEW</span>`;
 
         const resolvedPreview = resolveAssetUrl(t.previewImage);
+        const imgAttrs = dims.width && dims.height ? `width="${dims.width}" height="${dims.height}"` : '';
         const previewHtml = resolvedPreview
-            ? `<img src="${escapeHtml(resolvedPreview)}" alt="${escapeHtml(t.title)}" loading="lazy" decoding="async">`
+            ? `<img src="${escapeHtml(resolvedPreview)}" alt="${escapeHtml(t.title)}" ${imgAttrs} loading="lazy" decoding="async">`
             : `<div class="card-preview-placeholder">
                  <i class="ph-bold ph-file-text"></i>
                  <span>${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</span>
                </div>`;
 
-        const editableFields = Array.isArray(t.quickEditFields) && t.quickEditFields.length > 0
-            ? t.quickEditFields.slice(0, 4).map((f) => f.label || f.key)
-            : [t.category || 'Template', format, editable ? 'Editable' : 'Download'];
-
-        const fieldsOverlayHtml = `
-            <div class="card-fields-overlay" aria-hidden="true">
-              <div class="card-fields-label">
-                <i class="ph-bold ph-pencil-line"></i> ${editable || t.isStarter ? 'Editable fields' : 'Template info'}
-              </div>
-              <div class="card-fields-pills">
-                ${editableFields.map((lbl) => `<span>${escapeHtml(lbl)}</span>`).join('')}
-              </div>
-            </div>`;
+        const useHref = t.canvasJSON
+            ? `/editor.html?template=${t._id}&project=${generateProjectId()}`
+            : `/detail.html?id=${t._id}#customize`;
 
         return `
             <article class="template-card fade-up" style="animation-delay:${delay}s" data-id="${t._id}">
-              <div class="card-preview">
+              <div class="card-preview" style="aspect-ratio:${dims.aspectRatio};">
                 <button type="button" class="card-fav-float ${isSaved ? 'saved' : ''}" data-action="fav" data-id="${t._id}" aria-label="${isSaved ? 'Remove bookmark' : 'Save bookmark'}" aria-pressed="${isSaved}">
                   <i class="${isSaved ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple"></i>
                 </button>
-                <a href="/detail.html?id=${t._id}" class="card-preview-link" aria-label="${escapeHtml(t.title)} — ${editable || t.isStarter ? 'Editable fields: ' + escapeHtml(editableFields.join(', ')) : 'View template'}">
+                <a href="/detail.html?id=${t._id}" class="card-preview-link" aria-label="${escapeHtml(t.title)} (${escapeHtml(dims.dimsLabel)})${layerHighlight ? ' — ' + escapeHtml(layerHighlight.label) : ''}">
                   ${previewHtml}
-                  ${fieldsOverlayHtml}
+                  ${renderLayerHighlightHtml(layerHighlight)}
                 </a>
-                <div class="img-badge">${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</div>
+                <div class="img-badge">${escapeHtml(t.category || 'Template')}</div>
               </div>
               <div class="card-meta">
                 <div style="min-width:0; flex:1;">
                   <a href="/detail.html?id=${t._id}" class="card-title-text" style="display:block;">${escapeHtml(t.title)}</a>
-                  <div class="card-creator" style="margin-top:5px;">
+                  <div class="card-dims-line">
+                    <span>${escapeHtml(dims.dimsLabel)}</span>
+                    <span aria-hidden="true">&bull;</span>
+                    <span>${editable && t.canvasJSON ? 'Editable' : escapeHtml(format)}</span>
+                  </div>
+                  <div class="card-creator" style="margin-top:6px;">
                     <div class="creator-avatar">${escapeHtml(initials)}</div>
                     <span class="creator-name">${escapeHtml(creatorName)}</span>
                   </div>
@@ -301,10 +406,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <button type="button" class="card-mini-btn" data-action="preview" data-id="${t._id}">
                   <i class="ph-bold ph-eye"></i> Preview
                 </button>
-                <button type="button" class="card-mini-btn primary" data-action="download" data-id="${t._id}">
-                  <i class="ph-bold ph-cloud-arrow-down"></i> Download
-                </button>
-                ${editable ? `<a href="${t.canvasJSON ? `/editor.html?template=${t._id}&project=${generateProjectId()}` : `/detail.html?id=${t._id}#customize`}" class="card-mini-btn edit"><i class="ph-bold ph-pencil-simple"></i> ${t.canvasJSON ? 'Use Template' : 'Edit'}</a>` : ''}
+                ${editable
+                    ? `<a href="${useHref}" class="card-mini-btn primary-gold"><i class="ph-bold ph-pencil-simple"></i> Use Template</a>`
+                    : `<button type="button" class="card-mini-btn primary-gold" data-action="download" data-id="${t._id}"><i class="ph-bold ph-cloud-arrow-down"></i> Download</button>`
+                }
               </div>
             </article>
         `;
@@ -318,18 +423,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const format = getFileFormat(t);
         const editable = isTemplateEditable(t);
+        const dims = getTemplateDimensions(t);
+        const layerHighlight = getEditableLayerHighlight(t);
         const isSaved = getBookmarks().includes(t._id);
 
         const modalPreviewUrl = resolveAssetUrl(t.previewImage);
+        modalPreview.style.aspectRatio = dims.aspectRatio;
         modalPreview.innerHTML = modalPreviewUrl
-            ? `<img src="${escapeHtml(modalPreviewUrl)}" alt="${escapeHtml(t.title)}">`
+            ? `<div class="quick-modal-art-wrap"><img src="${escapeHtml(modalPreviewUrl)}" alt="${escapeHtml(t.title)}">${renderLayerHighlightHtml(layerHighlight)}</div>`
             : `<div class="card-preview-placeholder"><i class="ph-bold ph-file-text"></i><span>${escapeHtml(t.category || 'Template')}</span></div>`;
 
         modalCategory.textContent = t.category || 'Template';
         modalTitle.textContent = t.title || 'Untitled Template';
         modalDesc.textContent = t.description || 'No description provided.';
         modalCreator.innerHTML = `<i class="ph-bold ph-user"></i> ${escapeHtml(t.uploadedBy?.name || 'Anonymous')}`;
-        modalFormat.innerHTML = `<i class="ph-bold ph-file"></i> ${escapeHtml(format)}${editable ? ' (Editable)' : ''}`;
+        modalFormat.innerHTML = `<i class="ph-bold ph-ruler"></i> ${escapeHtml(dims.dimsLabel)} &bull; ${escapeHtml(format)}${editable ? ' (Editable)' : ''}`;
         modalStats.innerHTML = `<i class="ph-bold ph-cloud-arrow-down"></i> ${t.downloads || 0} downloads`;
         modalDetailLink.href = `/detail.html?id=${t._id}`;
 
@@ -407,10 +515,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (c !== state.color && !text.includes(state.color)) return false;
             }
             if (state.orientation) {
-                if ((t.orientation || '').toLowerCase() !== state.orientation) return false;
+                if (getTemplateDimensions(t).orientation !== state.orientation) return false;
             }
             if (state.format) {
-                if (getFileFormat(t) !== state.format.toUpperCase()) return false;
+                if (!matchesFormatFilter(t, state.format)) return false;
+            }
+            if (state.audience) {
+                if (!matchesAudienceFilter(t, state.audience)) return false;
             }
             if (state.editable && !isTemplateEditable(t)) return false;
             if (state.savedOnly && !bookmarks.includes(t._id)) return false;
@@ -511,6 +622,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         state.color = '';
         state.orientation = '';
         state.format = '';
+        state.audience = '';
         state.editable = false;
         state.savedOnly = false;
         state.search = '';
@@ -672,6 +784,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         applyClientFiltersAndRender();
     });
 
+    audienceSelect?.addEventListener('change', () => {
+        state.audience = audienceSelect.value;
+        syncUrl();
+        applyClientFiltersAndRender();
+    });
+
     editableToggle?.addEventListener('click', () => {
         state.editable = !state.editable;
         syncControlsFromState();
@@ -779,9 +897,41 @@ document.addEventListener('DOMContentLoaded', async () => {
         observer.observe(sentinel);
     }
 
+    // Preserve scroll position for browser Back navigation
+    const saveExploreScroll = () => {
+        try {
+            sessionStorage.setItem(EXPLORE_SCROLL_KEY, JSON.stringify({
+                search: window.location.search,
+                y: window.scrollY || window.pageYOffset || 0
+            }));
+        } catch {}
+    };
+    window.addEventListener('pagehide', saveExploreScroll);
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href]');
+        if (link && !link.getAttribute('href').startsWith('#')) {
+            saveExploreScroll();
+        }
+    });
+
     // Initial boot
     updateSavedBadge();
     syncControlsFromState();
     renderExploreRecentlyViewed();
     await fetchAndRender();
+
+    // Restore scroll position when returning via browser Back
+    try {
+        const rawScroll = sessionStorage.getItem(EXPLORE_SCROLL_KEY);
+        if (rawScroll) {
+            const parsed = JSON.parse(rawScroll);
+            if (parsed && parsed.search === window.location.search && typeof parsed.y === 'number' && parsed.y > 0) {
+                const needed = Math.ceil((parsed.y + 900) / 360) * 4;
+                while (shownCount < Math.min(filteredTemplates.length, needed)) {
+                    renderBatch();
+                }
+                requestAnimationFrame(() => window.scrollTo(0, parsed.y));
+            }
+        }
+    } catch {}
 });

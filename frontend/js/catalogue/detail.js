@@ -68,60 +68,81 @@ document.addEventListener('DOMContentLoaded', async () => {
         const creatorName = template.uploadedBy?.name || 'Anonymous';
 
         const resolvedPreview = resolveAssetUrl(template.previewImage);
+        const w = Number(template.width || template.canvasJSON?.width || 0);
+        const h = Number(template.height || template.canvasJSON?.height || 0);
+        const aspectRatio = (w > 0 && h > 0) ? `${w} / ${h}` : (template.orientation === 'portrait' ? '3 / 4' : template.orientation === 'square' ? '1 / 1' : '16 / 9');
+        const dimsText = (w > 0 && h > 0) ? `${w} × ${h} px` : (template.orientation ? template.orientation.charAt(0).toUpperCase() + template.orientation.slice(1) : 'Standard');
+        const fileFormat = (template.fileFormat || (template.canvasJSON ? 'Editable Template' : 'Original File')).toUpperCase();
+        const isLegacyUpload = !template.canvasJSON;
+
         const previewContent = resolvedPreview
-            ? `<img src="${resolvedPreview}" alt="${template.title}" style="width:100%;height:100%;object-fit:cover;">`
+            ? `<img src="${resolvedPreview}" alt="${template.title}" style="width:100%;height:100%;object-fit:contain;">`
             : `<div class="card-preview-placeholder ${bgClass}" style="width:100%;height:100%;">
                  <i class="ph-bold ${icon}" style="font-size:5rem;"></i>
                  <span>${template.category}</span>
                </div>`;
 
         const currentRating = template.averageRating ? template.averageRating.toFixed(1) : '—';
+        const editableFieldsHtml = Array.isArray(template.quickEditFields) && template.quickEditFields.length > 0
+            ? `<div class="detail-editable-options">
+                 <div class="detail-options-label"><i class="ph-bold ph-sliders-horizontal"></i> Editable options included</div>
+                 <div class="detail-options-pills">
+                   ${template.quickEditFields.map((f) => `<span>${f.label || f.key}</span>`).join('')}
+                 </div>
+               </div>`
+            : '';
 
         container.innerHTML = `
-            <!-- LEFT: Preview -->
+            <!-- LEFT: Full Artwork Preview -->
             <div>
-                <div class="detail-preview">
+                <div class="detail-preview detail-artwork-stage" style="aspect-ratio:${aspectRatio};">
                     ${previewContent}
                 </div>
 
                 <!-- Creator info below image -->
-                <div style="display:flex; align-items:center; gap:12px; margin-top:20px; padding:16px; background:var(--brand-gray-50); border-radius:var(--radius-lg); border:1px solid rgba(0,0,0,0.06);">
+                <div class="detail-creator-card">
                     <div class="creator-avatar" style="width:40px;height:40px;font-size:0.9rem;">
                         ${creatorName.substring(0, 2).toUpperCase()}
                     </div>
                     <div>
-                        <div style="font-size:0.75rem; font-weight:700; color:var(--brand-gray-500); text-transform:uppercase; letter-spacing:0.5px;">Uploaded by</div>
-                        <div style="font-size:0.95rem; font-weight:700; color:var(--brand-gray-900);">${creatorName}</div>
+                        <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Created by</div>
+                        <div style="font-size:0.95rem; font-weight:700; color:var(--text-primary);">${creatorName}</div>
                     </div>
                 </div>
             </div>
 
-            <!-- RIGHT: Info -->
+            <!-- RIGHT: Info & Actions -->
             <div class="detail-info fade-up" style="animation-delay:0.1s;">
-                <span class="detail-category-badge ${bgClass}" style="color:white;">${template.category}</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                  <span class="detail-category-badge">${template.category}</span>
+                  <span class="detail-dims-badge"><i class="ph-bold ph-ruler"></i> ${dimsText}</span>
+                  <span class="detail-dims-badge">${fileFormat}</span>
+                </div>
                 <h1>${template.title}</h1>
                 <p class="desc">${template.description}</p>
 
+                ${editableFieldsHtml}
+
                 <div class="detail-stats">
+                    <div class="detail-stat">
+                        <span class="label">Dimensions</span>
+                        <span class="value" style="font-size:1.05rem;">${dimsText}</span>
+                    </div>
                     <div class="detail-stat">
                         <span class="label">Downloads</span>
                         <span class="value">${template.downloads || 0}</span>
                     </div>
                     <div class="detail-stat">
                         <span class="label">Rating</span>
-                        <span class="value" id="currentRatingVal" style="color:var(--brand-yellow);display:flex;align-items:center;gap:6px;">
+                        <span class="value" id="currentRatingVal" style="color:var(--color-gold);display:flex;align-items:center;gap:6px;">
                             <i class="ph-fill ph-star"></i> ${currentRating}
                         </span>
-                    </div>
-                    <div class="detail-stat">
-                        <span class="label">Ratings Count</span>
-                        <span class="value">${template.ratingsCount || 0}</span>
                     </div>
                 </div>
 
                 <!-- Interactive Stars -->
                 <div style="margin-bottom:24px;">
-                    <div style="font-size:0.75rem; font-weight:700; color:var(--brand-gray-500); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Rate this template</div>
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Rate this template</div>
                     <div class="star-rating" id="starContainer">
                         <i class="ph-fill ph-star star-btn" data-val="1"></i>
                         <i class="ph-fill ph-star star-btn" data-val="2"></i>
@@ -133,19 +154,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 <!-- Actions -->
                 <div class="detail-actions">
-                    ${template.quickEditFields ? `
-                    <button id="quickEditToggleBtn" class="btn-primary btn-bouncy" style="background:var(--color-yellow); color:var(--color-ink);">
-                        <i class="ph-bold ph-lightning"></i> Quick Edit
-                    </button>` : ''}
                     ${template.canvasJSON ? `
-                    <button id="useTemplateBtn" class="btn-primary btn-bouncy">
+                    <button id="useTemplateBtn" class="btn-gold-primary btn-bouncy">
                         <i class="ph-bold ph-paint-brush"></i> Use Template
                     </button>` : ''}
-                    <button id="downloadBtn" class="btn-download btn-bouncy">
-                        <i class="ph-bold ph-cloud-arrow-down"></i> Download Free
+                    ${template.quickEditFields ? `
+                    <button id="quickEditToggleBtn" class="btn-outline btn-bouncy">
+                        <i class="ph-bold ph-lightning"></i> Quick Edit
+                    </button>` : ''}
+                    <button id="downloadBtn" class="${isLegacyUpload ? 'btn-gold-primary' : 'btn-download'} btn-bouncy">
+                        <i class="ph-bold ph-cloud-arrow-down"></i> ${isLegacyUpload ? 'Download Original' : 'Download PNG'}
                     </button>
                     <button class="btn-share btn-bouncy" onclick="navigator.clipboard.writeText(window.location.href).then(()=>window.showToast('Link copied!','success'))">
-                        <i class="ph-bold ph-share-network"></i> Share Template
+                        <i class="ph-bold ph-share-network"></i> Share
                     </button>
                 </div>
 

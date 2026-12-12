@@ -18,10 +18,9 @@
     <a href="/" class="nav-logo" aria-label="TemplateHub Home">
       <div class="nav-logo-icon" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
-          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
-          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
-          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+          <circle cx="12" cy="12" r="9" stroke="#FFBA47" stroke-width="2"/>
+          <circle cx="12" cy="12" r="5" stroke="#C9349B" stroke-width="2"/>
+          <circle cx="12" cy="12" r="2" fill="#FFBA47"/>
         </svg>
       </div>
       <span>TemplateHub</span>
@@ -170,8 +169,14 @@
 
       <div class="filter-group">
         <label for="formatSelect" class="filter-label">Format</label>
-        <select id="formatSelect" class="sort-select" aria-label="Filter by file format">
+        <select id="formatSelect" class="sort-select" aria-label="Filter by format">
           <option value="">All Formats</option>
+          <option value="THUMBNAIL">Thumbnails</option>
+          <option value="POSTER">Posters</option>
+          <option value="STORY">Stories</option>
+          <option value="SQUARE">Square Posts</option>
+          <option value="DOCUMENT">Documents &amp; Print</option>
+          <option value="TEMPLATE">Editable Templates</option>
           <option value="PDF">PDF</option>
           <option value="ZIP">ZIP</option>
           <option value="PPTX">PPTX</option>
@@ -180,6 +185,17 @@
           <option value="FIG">FIG</option>
           <option value="SVG">SVG</option>
           <option value="PNG">PNG</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="audienceSelect" class="filter-label">Audience</label>
+        <select id="audienceSelect" class="sort-select" aria-label="Filter by audience">
+          <option value="">All Audiences</option>
+          <option value="students">Students</option>
+          <option value="creators">Creators</option>
+          <option value="business">Local Business</option>
+          <option value="events">Events &amp; Celebrations</option>
         </select>
       </div>
 

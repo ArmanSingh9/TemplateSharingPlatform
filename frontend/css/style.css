@@ -3969,3 +3969,338 @@ body {
     justify-content: center;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   EXPLORE, SEARCH & TEMPLATE DETAIL (MIDNIGHT INK + DARK VIDEO-EDITOR STAGE)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.page-hero-band {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(123, 45, 143, 0.28), transparent 52%),
+    linear-gradient(180deg, #181424 0%, #100E18 100%);
+  border-bottom: 1px solid rgba(246, 243, 250, 0.1);
+  padding: 26px 24px 20px;
+}
+
+.page-hero-badge {
+  background: rgba(123, 45, 143, 0.25);
+  border: 1px solid rgba(243, 106, 120, 0.36);
+  color: var(--color-soft-white);
+}
+
+.explore-search-box {
+  background: #1B1629;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  box-shadow: 0 8px 24px rgba(16, 14, 24, 0.45);
+}
+.explore-search-box:focus-within {
+  border-color: var(--color-coral);
+  box-shadow: 0 0 0 3px rgba(243, 106, 120, 0.22);
+}
+.explore-search-box input {
+  color: var(--color-soft-white);
+  min-width: 0;
+  flex: 1;
+}
+.explore-search-box .hero-search-btn {
+  background: linear-gradient(135deg, var(--color-purple), var(--color-magenta));
+  color: var(--color-soft-white);
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .explore-search-box {
+    padding: 4px 6px 4px 12px;
+  }
+  .explore-search-box .hero-search-btn {
+    padding: 8px 14px;
+    width: auto;
+  }
+}
+
+.search-suggestions-pop {
+  background: #1B1629;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  color: var(--color-soft-white);
+}
+
+.explore-task-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(246, 243, 250, 0.14);
+  color: var(--text-secondary);
+}
+.explore-task-pill:hover,
+.explore-task-pill:focus-visible {
+  background: rgba(201, 52, 155, 0.22);
+  border-color: var(--color-coral);
+  color: var(--color-soft-white);
+}
+
+.filter-bar-card {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+  box-shadow: 0 10px 26px rgba(16, 14, 24, 0.4);
+}
+
+.sort-select {
+  background: #211B33;
+  color: var(--color-soft-white);
+  border: 1px solid rgba(246, 243, 250, 0.16);
+}
+.sort-select:focus-visible {
+  outline: 2px solid var(--color-coral);
+  outline-offset: 2px;
+}
+
+.editable-toggle {
+  background: #211B33;
+  color: var(--text-secondary);
+  border: 1px solid rgba(246, 243, 250, 0.16);
+}
+.editable-toggle.active {
+  background: linear-gradient(135deg, var(--color-purple), var(--color-magenta));
+  color: var(--color-soft-white);
+  border-color: var(--color-coral);
+}
+
+.filter-chip {
+  background: rgba(123, 45, 143, 0.28);
+  border: 1px solid rgba(243, 106, 120, 0.4);
+  color: var(--color-soft-white);
+}
+
+/* Gallery & Cards: Artwork stands out against charcoal */
+.template-card {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+  box-shadow: 0 10px 24px rgba(10, 8, 16, 0.45);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.template-card:hover,
+.template-card:focus-within {
+  border-color: rgba(243, 106, 120, 0.45);
+  box-shadow: 0 14px 30px rgba(59, 20, 107, 0.36);
+}
+
+.template-card .card-preview {
+  position: relative;
+  width: 100%;
+  background: #120F1B;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(246, 243, 250, 0.08);
+}
+
+.template-card .card-preview-link {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.template-card .card-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.template-card .img-badge {
+  background: rgba(16, 14, 24, 0.84);
+  color: var(--color-soft-white);
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.card-dims-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.card-mini-btn {
+  background: #211B33;
+  color: var(--color-soft-white);
+  border: 1px solid rgba(246, 243, 250, 0.16);
+}
+.card-mini-btn.primary-gold {
+  background: var(--color-gold);
+  color: var(--color-midnight);
+  border-color: var(--color-gold);
+  font-weight: 800;
+}
+.card-mini-btn.primary-gold:hover,
+.card-mini-btn.primary-gold:focus-visible {
+  filter: brightness(1.06);
+}
+
+/* Distinctive Editable-Layer Focus Corner & Label */
+.card-layer-focus {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  box-shadow: inset 0 0 0 1px rgba(243, 106, 120, 0.45);
+  background: rgba(243, 106, 120, 0.08);
+  border-radius: 6px;
+  z-index: 3;
+}
+
+.template-card:hover .card-layer-focus,
+.card-preview-link:focus-visible .card-layer-focus,
+.template-card:focus-within .card-layer-focus,
+.quick-modal-art-wrap .card-layer-focus {
+  opacity: 1;
+}
+
+.card-layer-focus .layer-corner {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: var(--color-coral);
+  border-style: solid;
+}
+.card-layer-focus .layer-corner.tl { top: -2px; left: -2px; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 3px; }
+.card-layer-focus .layer-corner.tr { top: -2px; right: -2px; border-width: 2.5px 2.5px 0 0; border-top-right-radius: 3px; }
+.card-layer-focus .layer-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 2.5px 2.5px; border-bottom-left-radius: 3px; }
+.card-layer-focus .layer-corner.br { bottom: -2px; right: -2px; border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 3px; }
+
+.card-layer-label {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-coral);
+  color: #100E18;
+  font-family: var(--font-heading);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(16, 14, 24, 0.55);
+}
+
+.quick-modal {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  color: var(--color-soft-white);
+}
+.quick-modal-preview {
+  background: #120F1B;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.quick-modal-art-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.quick-modal-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Detail Page */
+.detail-artwork-stage {
+  background: #14101E;
+  border: 1px solid rgba(246, 243, 250, 0.14);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 72vh;
+  overflow: hidden;
+}
+
+.detail-creator-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: #181424;
+  border-radius: 14px;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+}
+
+.detail-info {
+  background: #181424;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+  border-radius: 18px;
+  padding: 24px;
+  opacity: 1 !important;
+}
+
+.detail-category-badge {
+  background: linear-gradient(135deg, var(--color-purple), var(--color-magenta));
+  color: var(--color-soft-white);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.detail-dims-badge {
+  background: #211B33;
+  border: 1px solid rgba(246, 243, 250, 0.14);
+  color: var(--text-secondary);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.detail-editable-options {
+  margin: 16px 0;
+  padding: 12px 14px;
+  background: #14101E;
+  border: 1px solid rgba(243, 106, 120, 0.25);
+  border-radius: 12px;
+}
+.detail-options-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-coral);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.detail-options-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.detail-options-pills span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #211B33;
+  color: var(--color-soft-white);
+  border: 1px solid rgba(246, 243, 250, 0.12);
+}
+
+.detail-stat {
+  background: #211B33;
+  border: 1px solid rgba(246, 243, 250, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-layer-focus {
+    transition: none;
+  }
+}
