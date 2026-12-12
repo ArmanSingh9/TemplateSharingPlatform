@@ -2,9 +2,8 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const mongoose = require('mongoose');
-
 const ROOT = path.resolve(__dirname, '..');
+const mongoose = require(path.join(ROOT, 'backend', 'node_modules', 'mongoose'));
 const API_ORIGIN = process.env.TEST_API_ORIGIN || 'http://localhost:5000';
 const DISPOSABLE_DB_URI = process.env.REHEARSAL_MONGO_URI || 'mongodb://127.0.0.1:27017/templatehub_rehearsal_test';
 
@@ -125,6 +124,7 @@ async function testFailureCasesAndConflicts() {
     // 3. Cancel a large multi-page export cleanly
     const { runExportJob } = await loadEsm('frontend/js/editor/export/export.js');
     globalThis.document = { fonts: { ready: Promise.resolve() } };
+    globalThis.window = { JSZip: class MockZip {} };
     const signal = { cancelled: true };
     const exportRes = await runExportJob({
         pages: [
