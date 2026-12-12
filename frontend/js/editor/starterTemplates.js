@@ -1,3 +1,5 @@
+import { BATCH_A_TEMPLATES } from './batches/batchA.js';
+
 const previewCache = new Map();
 
 function makeGameplaySvgDataUrl() {
@@ -338,11 +340,11 @@ export const STARTER_TEMPLATES = [
 ];
 
 export function getStarterTemplates() {
-    return STARTER_TEMPLATES;
+    return [...STARTER_TEMPLATES, ...BATCH_A_TEMPLATES];
 }
 
 export function getStarterTemplateById(id) {
-    return STARTER_TEMPLATES.find((t) => t._id === id) || null;
+    return getStarterTemplates().find((t) => t._id === id) || null;
 }
 
 export async function generateStarterPreview(template) {
