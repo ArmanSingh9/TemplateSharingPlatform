@@ -91,16 +91,20 @@ export class CanvasManager {
     }
 
     setZoom(nextZoom) {
-        this.zoom = Math.min(2.5, Math.max(0.2, nextZoom));
+        this.zoom = Math.min(2.5, Math.max(0.15, nextZoom));
         this._applyZoomToCanvas();
         return this.zoom;
     }
 
     fitToScreen() {
         if (!this.stageEl) return this.setZoom(1);
-        const pad = 72;
-        const availW = Math.max(200, this.stageEl.clientWidth - pad);
-        const availH = Math.max(200, this.stageEl.clientHeight - pad);
+        const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1200;
+        const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const rawW = Math.min(this.stageEl.clientWidth || viewportW, viewportW);
+        const rawH = Math.min(this.stageEl.clientHeight || viewportH, viewportH);
+        const pad = rawW < 500 ? 24 : 56;
+        const availW = Math.max(160, rawW - pad);
+        const availH = Math.max(160, rawH - pad);
         const scale = Math.min(availW / this.logicalWidth, availH / this.logicalHeight, 1);
         return this.setZoom(Number(scale.toFixed(2)));
     }

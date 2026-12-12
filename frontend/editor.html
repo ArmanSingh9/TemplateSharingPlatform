@@ -31,14 +31,20 @@
         <i class="ph-bold ph-file"></i> File <i class="ph-bold ph-caret-down"></i>
       </button>
       <div class="ed-dropdown" id="fileMenuDropdown" role="menu">
+        <button type="button" id="saveBtn" role="menuitem" disabled><i class="ph-bold ph-floppy-disk"></i> Save Locally (Ctrl+S)</button>
+        <button type="button" id="saveToCloudBtn" role="menuitem" disabled><i class="ph-bold ph-cloud-arrow-up"></i> Save to Account</button>
+        <button type="button" id="checkDesignBtn" role="menuitem" disabled><i class="ph-bold ph-check-circle"></i> Check Design</button>
+        <hr style="border:none;border-top:1px solid rgba(33,25,47,0.12);margin:4px 0;">
         <button type="button" id="fileNewBtn" role="menuitem"><i class="ph-bold ph-file-plus"></i> Create / Resize Page</button>
         <button type="button" id="fileBulkCreateBtn" role="menuitem"><i class="ph-bold ph-table"></i> Bulk Create (CSV)</button>
-        <button type="button" id="fileSaveBtn" role="menuitem"><i class="ph-bold ph-floppy-disk"></i> Save Project</button>
-        <button type="button" id="fileExportPngBtn" role="menuitem"><i class="ph-bold ph-download-simple"></i> Download PNG</button>
+        <button type="button" id="fileExportPngBtn" role="menuitem"><i class="ph-bold ph-download-simple"></i> Export Options</button>
       </div>
     </div>
 
-    <input type="text" id="designTitleInput" class="ed-title-input" value="Untitled Design" aria-label="Design title" maxlength="80">
+    <div class="ed-title-status-group">
+      <input type="text" id="designTitleInput" class="ed-title-input" value="Untitled Design" aria-label="Design title" maxlength="80">
+      <span id="saveStatusText" class="ed-save-status">Loading...</span>
+    </div>
   </div>
 
   <div class="ed-topbar-center">
@@ -55,16 +61,6 @@
   </div>
 
   <div class="ed-topbar-right">
-    <span id="saveStatusText" class="ed-save-status">Loading...</span>
-    <button type="button" id="saveToCloudBtn" class="ed-btn" title="Save to my account" disabled>
-      <i class="ph-bold ph-cloud-arrow-up"></i> Save to Account
-    </button>
-    <button type="button" id="saveBtn" class="ed-btn" disabled>
-      <i class="ph-bold ph-floppy-disk"></i> Save
-    </button>
-    <button type="button" id="checkDesignBtn" class="ed-btn" title="Check design for clipped text, margins, low-res photos, and contrast" disabled>
-      <i class="ph-bold ph-check-circle"></i> Check design
-    </button>
     <button type="button" id="downloadBtn" class="ed-btn ed-btn-primary" disabled>
       <i class="ph-bold ph-download-simple"></i> Download
     </button>
@@ -114,7 +110,10 @@
       </button>
     </nav>
 
-    <div class="ed-rail-panel" id="leftToolPanel">
+    <div class="ed-rail-panel is-collapsed" id="leftToolPanel">
+      <button type="button" id="collapseToolPanelBtn" class="ed-panel-close-btn" title="Collapse panel" aria-label="Collapse tool panel">
+        <i class="ph-bold ph-x"></i>
+      </button>
       <!-- TEXT TAB -->
       <div class="ed-tab-pane active" data-pane="text">
         <h2 class="ed-panel-title">Add Text</h2>
@@ -435,8 +434,8 @@
     </div>
   </main>
 
-  <!-- RIGHT PROPERTIES PANEL -->
-  <aside class="ed-right-panel" aria-label="Selected object properties">
+  <!-- RIGHT PROPERTIES PANEL (collapsed until an object is selected) -->
+  <aside id="rightPropsPanel" class="ed-right-panel is-collapsed" aria-label="Selected object properties">
     <h2 class="ed-panel-title">Properties</h2>
 
     <div id="noSelectionState" class="ed-empty-props">
@@ -732,6 +731,9 @@
 <!-- BOTTOM TOOLBAR -->
 <footer class="ed-bottombar">
   <div class="ed-bottom-left">
+    <button type="button" id="togglePagesBtn" class="ed-btn" title="Show or hide page thumbnails" aria-expanded="false">
+      <i class="ph-bold ph-files"></i> <span id="pagesToggleCount">Pages (1)</span>
+    </button>
     <button type="button" id="openPageSizeBtn" class="ed-btn" title="Change or customize page size">
       <i class="ph-bold ph-frame-corners"></i>
       <span id="canvasDimsLabel">1200 &times; 800 px</span>

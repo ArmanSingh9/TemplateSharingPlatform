@@ -279,5 +279,15 @@ export class PageManager {
         });
 
         document.getElementById('addPageBtn')?.addEventListener('click', () => this.addBlankPage());
+
+        const countEl = document.getElementById('pagesToggleCount');
+        if (countEl) countEl.textContent = `Pages (${this.pages.length})`;
+
+        const toggleBtn = document.getElementById('togglePagesBtn');
+        if (!this.userToggledStrip) {
+            const shouldCollapse = this.pages.length <= 1;
+            this.stripEl.classList.toggle('is-collapsed', shouldCollapse);
+            toggleBtn?.setAttribute('aria-expanded', String(!shouldCollapse));
+        }
     }
 }

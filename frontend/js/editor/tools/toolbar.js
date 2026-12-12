@@ -89,9 +89,38 @@ export class ToolbarController {
     }
 
     _bindLeftSidebar() {
+        const leftPanel = document.getElementById('leftToolPanel');
+        const collapseBtn = document.getElementById('collapseToolPanelBtn');
+        const togglePagesBtn = document.getElementById('togglePagesBtn');
+        const refit = () => requestAnimationFrame(() => {
+            const z = this.cm.fitToScreen();
+            this._updateZoomLabel(z);
+        });
+
+        collapseBtn?.addEventListener('click', () => {
+            leftPanel?.classList.add('is-collapsed');
+            refit();
+        });
+
+        togglePagesBtn?.addEventListener('click', () => {
+            const strip = document.getElementById('pageStrip');
+            if (!strip) return;
+            const collapsed = strip.classList.toggle('is-collapsed');
+            if (this.pageManager) this.pageManager.userToggledStrip = true;
+            togglePagesBtn.setAttribute('aria-expanded', String(!collapsed));
+            refit();
+        });
+
         document.querySelectorAll('.ed-rail-tab').forEach((tab) => {
             tab.addEventListener('click', () => {
                 const target = tab.getAttribute('data-tab');
+                const wasActive = tab.classList.contains('active');
+                if (wasActive && leftPanel && !leftPanel.classList.contains('is-collapsed')) {
+                    leftPanel.classList.add('is-collapsed');
+                    refit();
+                    return;
+                }
+                leftPanel?.classList.remove('is-collapsed');
                 document.querySelectorAll('.ed-rail-tab').forEach((t) => {
                     const active = t === tab;
                     t.classList.toggle('active', active);
@@ -101,6 +130,15 @@ export class ToolbarController {
                     pane.classList.toggle('active', pane.getAttribute('data-pane') === target);
                 });
                 if (target === 'layers') this.layers.render();
+                refit();
+            });
+        });
+
+        [leftPanel, document.getElementById('rightPropsPanel')].forEach((panel) => {
+            panel?.addEventListener('focusin', (e) => {
+                if (window.innerWidth <= 768 && e.target?.scrollIntoView) {
+                    setTimeout(() => e.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 150);
+                }
             });
         });
 
@@ -310,6 +348,17 @@ export class ToolbarController {
 
         const syncPropsFromSelection = () => {
             const obj = this.canvas.getActiveObject();
+            const rightPanel = document.getElementById('rightPropsPanel');
+            if (rightPanel) {
+                const prevCollapsed = rightPanel.classList.contains('is-collapsed');
+                rightPanel.classList.toggle('is-collapsed', !obj);
+                if (prevCollapsed !== !obj) {
+                    requestAnimationFrame(() => {
+                        const z = this.cm.fitToScreen();
+                        this._updateZoomLabel(z);
+                    });
+                }
+            }
             if (!obj) {
                 if (noSel) noSel.style.display = '';
                 if (form) form.style.display = 'none';
