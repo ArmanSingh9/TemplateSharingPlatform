@@ -29,7 +29,7 @@
         <i class="ph-bold ph-file"></i> File <i class="ph-bold ph-caret-down"></i>
       </button>
       <div class="ed-dropdown" id="fileMenuDropdown" role="menu">
-        <button type="button" id="fileNewBtn" role="menuitem"><i class="ph-bold ph-file-plus"></i> New Blank Canvas</button>
+        <button type="button" id="fileNewBtn" role="menuitem"><i class="ph-bold ph-file-plus"></i> Create / Resize Page</button>
         <button type="button" id="fileSaveBtn" role="menuitem"><i class="ph-bold ph-floppy-disk"></i> Save Project</button>
         <button type="button" id="fileExportPngBtn" role="menuitem"><i class="ph-bold ph-download-simple"></i> Download PNG</button>
       </div>
@@ -86,6 +86,10 @@
       <button type="button" class="ed-rail-tab" data-tab="layers" role="tab" aria-selected="false">
         <i class="ph-bold ph-stack"></i>
         <span>Layers</span>
+      </button>
+      <button type="button" class="ed-rail-tab" data-tab="guides" role="tab" aria-selected="false">
+        <i class="ph-bold ph-ruler"></i>
+        <span>Guides</span>
       </button>
     </nav>
 
@@ -159,6 +163,9 @@
           <label for="customBgColor">Custom Color</label>
           <input type="color" id="customBgColor" value="#FFFFFF">
         </div>
+        <button type="button" id="transparentBgBtn" class="ed-btn" style="width:100%; margin-top:12px;">
+          <i class="ph-bold ph-checkerboard"></i> Transparent Background
+        </button>
       </div>
 
       <!-- LAYERS TAB -->
@@ -166,13 +173,56 @@
         <h2 class="ed-panel-title">Layers</h2>
         <div id="layersList" class="ed-layers-list"></div>
       </div>
+
+      <!-- GUIDES & CANVAS CONTROLS TAB -->
+      <div class="ed-tab-pane" data-pane="guides">
+        <h2 class="ed-panel-title">Rulers, Grid &amp; Guides</h2>
+        <div class="ed-guides-controls">
+          <label class="ed-check-row"><input type="checkbox" id="toggleRulers" checked> <span>Show Rulers</span></label>
+          <label class="ed-check-row"><input type="checkbox" id="toggleGrid"> <span>Show Grid</span></label>
+          <label class="ed-check-row"><input type="checkbox" id="toggleSnapGrid"> <span>Snap to Grid</span></label>
+          <label class="ed-check-row"><input type="checkbox" id="toggleSmartAlign" checked> <span>Smart Alignment</span></label>
+
+          <hr style="border:none; border-top:1px solid var(--border-subtle); margin:6px 0;">
+
+          <div class="ed-guide-box-row">
+            <label class="ed-check-row"><input type="checkbox" id="toggleMargins"> <span>Margins</span></label>
+            <input type="number" id="marginSizeInput" value="40" min="4" max="400" aria-label="Margin size in px">
+          </div>
+          <div class="ed-guide-box-row">
+            <label class="ed-check-row"><input type="checkbox" id="toggleBleed"> <span>Print Bleed</span></label>
+            <input type="number" id="bleedSizeInput" value="24" min="4" max="200" aria-label="Bleed size in px">
+          </div>
+          <div class="ed-guide-box-row">
+            <label class="ed-check-row"><input type="checkbox" id="toggleSafeArea"> <span>Safe Area</span></label>
+            <input type="number" id="safeAreaSizeInput" value="60" min="4" max="400" aria-label="Safe area inset in px">
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border-subtle); margin:6px 0;">
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="addHGuideBtn" class="ed-btn" style="flex:1; font-size:0.75rem;">+ H Guide</button>
+            <button type="button" id="addVGuideBtn" class="ed-btn" style="flex:1; font-size:0.75rem;">+ V Guide</button>
+          </div>
+          <button type="button" id="clearGuidesBtn" class="ed-btn" style="width:100%; font-size:0.75rem;">Clear Guidelines</button>
+        </div>
+      </div>
     </div>
   </aside>
 
   <!-- CENTRE CANVAS WORKSPACE -->
   <main class="ed-canvas-stage" id="canvasStage" aria-label="Canvas workspace">
-    <div class="ed-canvas-frame" id="canvasFrame">
-      <canvas id="editorCanvas"></canvas>
+    <div class="ed-ruler-shell">
+      <div class="ed-ruler-top-row">
+        <div class="ed-ruler-corner" aria-hidden="true"></div>
+        <canvas id="rulerTop" class="ed-ruler-top" title="Click to add vertical guide"></canvas>
+      </div>
+      <div class="ed-ruler-main-row">
+        <canvas id="rulerLeft" class="ed-ruler-left" title="Click to add horizontal guide"></canvas>
+        <div class="ed-canvas-frame" id="canvasFrame">
+          <canvas id="editorCanvas"></canvas>
+          <div id="guidesOverlay" class="ed-guides-overlay" aria-hidden="true"></div>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -240,13 +290,10 @@
 <!-- BOTTOM TOOLBAR -->
 <footer class="ed-bottombar">
   <div class="ed-bottom-left">
-    <label for="canvasDimsSelect" class="ed-bottom-label">Canvas:</label>
-    <select id="canvasDimsSelect" class="ed-dims-select" aria-label="Canvas dimensions">
-      <option value="1080x1080">1080 &times; 1080 px (Square)</option>
-      <option value="1200x800" selected>1200 &times; 800 px (Landscape)</option>
-      <option value="1080x1920">1080 &times; 1920 px (Story)</option>
-      <option value="1920x1080">1920 &times; 1080 px (Banner)</option>
-    </select>
+    <button type="button" id="openPageSizeBtn" class="ed-btn" title="Change or customize page size">
+      <i class="ph-bold ph-frame-corners"></i>
+      <span id="canvasDimsLabel">1200 &times; 800 px</span>
+    </button>
   </div>
 
   <div class="ed-bottom-right">
@@ -261,6 +308,83 @@
     <button type="button" id="actualSizeBtn" class="ed-btn">100%</button>
   </div>
 </footer>
+
+<!-- CREATE DESIGN / PAGE SIZE MODAL -->
+<div class="quick-modal-backdrop" id="createDesignModal" role="dialog" aria-modal="true" aria-labelledby="pageSizeModalTitle">
+  <div class="quick-modal ed-size-modal">
+    <button type="button" class="quick-modal-close" id="closePageSizeModal" aria-label="Close page size modal">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <h2 id="pageSizeModalTitle" style="font-family:var(--font-display); font-size:1.45rem; font-weight:800; margin-bottom:14px;">Create Design &amp; Page Size</h2>
+
+    <div class="ed-size-tabs" role="tablist">
+      <button type="button" class="ed-size-tab active" data-size-tab="social">Social Media</button>
+      <button type="button" class="ed-size-tab" data-size-tab="print">Print Formats</button>
+      <button type="button" class="ed-size-tab" data-size-tab="other">Other Formats</button>
+      <button type="button" class="ed-size-tab" data-size-tab="custom">Custom Size</button>
+    </div>
+
+    <div id="presetGridPane" class="ed-preset-grid"></div>
+
+    <div id="customSizePane" class="ed-custom-size-pane" style="display:none;">
+      <div class="ed-custom-grid">
+        <div class="ed-prop-field">
+          <label for="customWidthInput">Width</label>
+          <input type="number" id="customWidthInput" value="1200" min="1" step="any">
+        </div>
+        <div class="ed-prop-field">
+          <label for="customHeightInput">Height</label>
+          <input type="number" id="customHeightInput" value="800" min="1" step="any">
+        </div>
+        <div class="ed-prop-field">
+          <label for="customUnitSelect">Unit</label>
+          <select id="customUnitSelect" class="ed-dims-select" style="height:36px;">
+            <option value="px">Pixels (px)</option>
+            <option value="in">Inches (in)</option>
+            <option value="cm">Centimetres (cm)</option>
+            <option value="mm">Millimetres (mm)</option>
+          </select>
+        </div>
+        <div class="ed-prop-field">
+          <label for="customDpiSelect">DPI</label>
+          <select id="customDpiSelect" class="ed-dims-select" style="height:36px;">
+            <option value="72">72 DPI (Screen)</option>
+            <option value="96" selected>96 DPI (Web)</option>
+            <option value="150">150 DPI (Draft Print)</option>
+            <option value="300">300 DPI (High Print)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <button type="button" id="aspectLockBtn" class="ed-btn" aria-pressed="false">
+          <i class="ph-bold ph-lock-open"></i> Lock Ratio
+        </button>
+        <button type="button" id="orientationToggleBtn" class="ed-btn">
+          <i class="ph-bold ph-device-mobile"></i> Landscape
+        </button>
+        <button type="button" id="swapDimsBtn" class="ed-btn">
+          <i class="ph-bold ph-arrows-left-right"></i> Swap W &harr; H
+        </button>
+      </div>
+
+      <div id="customPixelPreview" class="ed-pixel-preview">Output: 1200 &times; 800 px</div>
+      <div id="customDimWarning" class="ed-dim-warning" style="display:none;"></div>
+    </div>
+
+    <div class="ed-size-modal-footer">
+      <button type="button" id="applyNewDesignBtn" class="ed-btn ed-btn-primary">
+        <i class="ph-bold ph-file-plus"></i> New Blank Design
+      </button>
+      <button type="button" id="resizeCropBtn" class="ed-btn">
+        <i class="ph-bold ph-crop"></i> Resize Canvas (Keep Objects)
+      </button>
+      <button type="button" id="resizeScaleBtn" class="ed-btn">
+        <i class="ph-bold ph-arrows-out"></i> Resize &amp; Scale Content
+      </button>
+    </div>
+  </div>
+</div>
 
 <script src="/js/main.js"></script>
 <script type="module" src="/js/editor/editor.js"></script>

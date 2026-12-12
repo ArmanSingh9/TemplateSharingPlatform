@@ -98,9 +98,20 @@ export class CanvasManager {
         });
         this.canvas.setZoom(this.zoom);
         this.canvas.requestRenderAll();
+        this.onZoomChange?.(this.zoom);
     }
 
     setBackgroundColor(color) {
+        const frame = document.getElementById('canvasFrame');
+        if (!color || color === 'transparent') {
+            this.canvas.setBackgroundColor(null, () => {
+                this.canvas.requestRenderAll();
+                frame?.classList.add('transparent-bg');
+                this.onChange();
+            });
+            return;
+        }
+        frame?.classList.remove('transparent-bg');
         this.canvas.setBackgroundColor(color, () => {
             this.canvas.requestRenderAll();
             this.onChange();

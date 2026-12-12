@@ -1,6 +1,7 @@
 import { CanvasManager } from './canvasManager.js';
 import { HistoryManager } from './history.js';
 import { LayersPanel } from './layers.js';
+import { GuidesManager } from './guides.js';
 import { ToolbarController } from './toolbar.js';
 import { loadProject } from './storage.js';
 import { bindEditorShortcuts } from './shortcuts.js';
@@ -16,10 +17,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const undoBtn = document.getElementById('undoBtn');
     const redoBtn = document.getElementById('redoBtn');
     const zoomPctLabel = document.getElementById('zoomPctLabel');
-    const dimsSelect = document.getElementById('canvasDimsSelect');
 
     let history;
     let layers;
+    let guides;
 
     const cm = new CanvasManager('editorCanvas', stageEl, () => {
         history?.pushState();
@@ -35,10 +36,21 @@ document.addEventListener('DOMContentLoaded', () => {
         history.pushState();
     });
 
-    new ToolbarController({
+    guides = new GuidesManager(cm, {
+        rulerTop: document.getElementById('rulerTop'),
+        rulerLeft: document.getElementById('rulerLeft'),
+        guidesOverlay: document.getElementById('guidesOverlay'),
+    });
+
+    cm.onZoomChange = () => {
+        guides.updateAll();
+    };
+
+    const toolbar = new ToolbarController({
         canvasManager: cm,
         history,
         layers,
+        guides,
         titleInput,
     });
 
@@ -48,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
         titleInput,
     });
 
-    // Track object modifications from direct canvas dragging/resizing/rotating
     cm.canvas.on('object:modified', () => {
         history.pushState();
         layers.render();
@@ -57,30 +68,31 @@ document.addEventListener('DOMContentLoaded', () => {
     cm.canvas.on('selection:updated', () => layers.render());
     cm.canvas.on('selection:cleared', () => layers.render());
 
-    // Restore saved project if available
     const saved = loadProject();
     if (saved && saved.canvasJSON) {
         if (titleInput && saved.title) titleInput.value = saved.title;
         if (saved.width && saved.height) {
             cm.setDimensions(saved.width, saved.height);
-            if (dimsSelect) {
-                const key = `${saved.width}x${saved.height}`;
-                if ([...dimsSelect.options].some((o) => o.value === key)) dimsSelect.value = key;
-            }
         }
         cm.canvas.loadFromJSON(saved.canvasJSON, () => {
+            if (!saved.canvasJSON.background) {
+                document.getElementById('canvasFrame')?.classList.add('transparent-bg');
+            }
             cm.canvas.requestRenderAll();
             history.pushState();
             layers.render();
+            toolbar.updateDimsLabel();
+            guides.updateAll();
         });
     } else {
         history.pushState();
         layers.render();
+        toolbar.updateDimsLabel();
     }
 
-    // Fit canvas cleanly to viewport on initial load
     const initialZoom = cm.fitToScreen();
     if (zoomPctLabel) zoomPctLabel.textContent = `${Math.round(initialZoom * 100)}%`;
+    guides.updateAll();
 
     window.addEventListener('resize', () => {
         const z = cm.fitToScreen();

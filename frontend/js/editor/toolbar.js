@@ -1,5 +1,6 @@
 import { saveProject, clearSavedProject } from './storage.js';
 import { exportCanvasAsPng } from './export.js';
+import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -11,19 +12,23 @@ function toHexColor(val, fallback = '#6142DB') {
 }
 
 export class ToolbarController {
-    constructor({ canvasManager, history, layers, titleInput }) {
+    constructor({ canvasManager, history, layers, guides, titleInput }) {
         this.cm = canvasManager;
         this.history = history;
         this.layers = layers;
+        this.guides = guides;
         this.titleInput = titleInput;
         this.canvas = canvasManager.canvas;
         this.saveStatusText = document.getElementById('saveStatusText');
         this.zoomPctLabel = document.getElementById('zoomPctLabel');
+        this.dimsLabel = document.getElementById('canvasDimsLabel');
 
         this._bindLeftSidebar();
         this._bindTopToolbar();
         this._bindRightPanel();
         this._bindBottomToolbar();
+        this._bindGuidesPanel();
+        this._bindPageSizeModal();
     }
 
     _markSaved(text = 'Saved locally') {
@@ -95,6 +100,11 @@ export class ToolbarController {
         customBg?.addEventListener('input', () => {
             this.cm.setBackgroundColor(customBg.value);
         });
+
+        document.getElementById('transparentBgBtn')?.addEventListener('click', () => {
+            this.cm.setBackgroundColor(null);
+            window.showToast?.('Transparent background enabled', 'success');
+        });
     }
 
     _bindTopToolbar() {
@@ -112,14 +122,7 @@ export class ToolbarController {
         });
 
         document.getElementById('fileNewBtn')?.addEventListener('click', () => {
-            if (!confirm('Start a new blank canvas? Unsaved changes will be cleared.')) return;
-            this.canvas.clear();
-            this.cm.setBackgroundColor('#FFFFFF');
-            clearSavedProject();
-            if (this.titleInput) this.titleInput.value = 'Untitled Design';
-            this.history.pushState();
-            this.layers.render();
-            this._markSaved('New canvas');
+            this.openPageSizeModal?.();
         });
 
         const doSave = () => {
@@ -262,14 +265,241 @@ export class ToolbarController {
             this._updateZoomLabel(z);
         });
 
-        const dimsSelect = document.getElementById('canvasDimsSelect');
-        dimsSelect?.addEventListener('change', () => {
-            const [w, h] = dimsSelect.value.split('x').map(Number);
-            if (w && h) {
-                this.cm.setDimensions(w, h);
-                const z = this.cm.fitToScreen();
-                this._updateZoomLabel(z);
+        document.getElementById('openPageSizeBtn')?.addEventListener('click', () => {
+            this.openPageSizeModal?.();
+        });
+    }
+
+    updateDimsLabel() {
+        if (this.dimsLabel) {
+            this.dimsLabel.textContent = `${this.cm.logicalWidth} × ${this.cm.logicalHeight} px`;
+        }
+    }
+
+    _bindGuidesPanel() {
+        if (!this.guides) return;
+        const bindCheck = (id, key) => {
+            const el = document.getElementById(id);
+            el?.addEventListener('change', () => {
+                this.guides.state[key] = el.checked;
+                this.guides.updateAll();
+            });
+        };
+        const bindNum = (id, key) => {
+            const el = document.getElementById(id);
+            el?.addEventListener('input', () => {
+                this.guides.state[key] = Math.max(4, Number(el.value) || 20);
+                this.guides.updateAll();
+            });
+        };
+
+        bindCheck('toggleRulers', 'showRulers');
+        bindCheck('toggleGrid', 'showGrid');
+        bindCheck('toggleSnapGrid', 'snapToGrid');
+        bindCheck('toggleSmartAlign', 'smartAlign');
+        bindCheck('toggleMargins', 'showMargins');
+        bindCheck('toggleBleed', 'showBleed');
+        bindCheck('toggleSafeArea', 'showSafeArea');
+        bindNum('marginSizeInput', 'marginSize');
+        bindNum('bleedSizeInput', 'bleedSize');
+        bindNum('safeAreaSizeInput', 'safeAreaSize');
+
+        document.getElementById('addHGuideBtn')?.addEventListener('click', () => this.guides.addGuide('h'));
+        document.getElementById('addVGuideBtn')?.addEventListener('click', () => this.guides.addGuide('v'));
+        document.getElementById('clearGuidesBtn')?.addEventListener('click', () => this.guides.clearGuides());
+    }
+
+    _bindPageSizeModal() {
+        const modal = document.getElementById('createDesignModal');
+        const closeBtn = document.getElementById('closePageSizeModal');
+        const presetGrid = document.getElementById('presetGridPane');
+        const customPane = document.getElementById('customSizePane');
+        const widthInput = document.getElementById('customWidthInput');
+        const heightInput = document.getElementById('customHeightInput');
+        const unitSelect = document.getElementById('customUnitSelect');
+        const dpiSelect = document.getElementById('customDpiSelect');
+        const aspectBtn = document.getElementById('aspectLockBtn');
+        const orientBtn = document.getElementById('orientationToggleBtn');
+        const swapBtn = document.getElementById('swapDimsBtn');
+        const pixelPreview = document.getElementById('customPixelPreview');
+        const dimWarning = document.getElementById('customDimWarning');
+
+        let activeTab = 'social';
+        let selectedWidthPx = this.cm.logicalWidth;
+        let selectedHeightPx = this.cm.logicalHeight;
+        let aspectLocked = false;
+        let lockedRatio = selectedWidthPx / selectedHeightPx;
+        let currentUnit = 'px';
+
+        const updatePreviewAndValidation = () => {
+            const dpi = Number(dpiSelect?.value) || 96;
+            const rawW = toPixels(widthInput?.value, currentUnit, dpi);
+            const rawH = toPixels(heightInput?.value, currentUnit, dpi);
+            const res = validateDimensions(rawW, rawH);
+
+            selectedWidthPx = res.widthPx;
+            selectedHeightPx = res.heightPx;
+
+            if (pixelPreview) {
+                pixelPreview.textContent = `Output: ${res.widthPx} × ${res.heightPx} px (${dpi} DPI)`;
             }
+            if (dimWarning) {
+                if (res.warning) {
+                    dimWarning.style.display = 'block';
+                    dimWarning.textContent = res.warning;
+                } else {
+                    dimWarning.style.display = 'none';
+                }
+            }
+            if (orientBtn) {
+                const isPortrait = res.heightPx > res.widthPx;
+                orientBtn.innerHTML = `<i class="ph-bold ph-device-mobile"></i> ${isPortrait ? 'Portrait' : 'Landscape'}`;
+            }
+        };
+
+        const renderPresets = (catKey) => {
+            if (!presetGrid) return;
+            const list = PAGE_PRESETS[catKey] || [];
+            presetGrid.innerHTML = list.map((p) => {
+                const pxW = toPixels(p.width, p.unit, p.dpi);
+                const pxH = toPixels(p.height, p.unit, p.dpi);
+                const v = validateDimensions(pxW, pxH);
+                const sub = p.unit === 'px'
+                    ? `${p.width} × ${p.height} px`
+                    : `${p.width} × ${p.height} ${p.unit} (${v.widthPx}×${v.heightPx} px)`;
+                return `
+                    <button type="button" class="ed-preset-card" data-pw="${v.widthPx}" data-ph="${v.heightPx}" data-name="${p.name}">
+                        <strong>${p.name}</strong>
+                        <span>${sub}</span>
+                    </button>
+                `;
+            }).join('');
+
+            presetGrid.querySelectorAll('.ed-preset-card').forEach((card) => {
+                card.addEventListener('click', () => {
+                    presetGrid.querySelectorAll('.ed-preset-card').forEach((c) => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    selectedWidthPx = Number(card.getAttribute('data-pw'));
+                    selectedHeightPx = Number(card.getAttribute('data-ph'));
+                    if (widthInput) widthInput.value = fromPixels(selectedWidthPx, currentUnit, Number(dpiSelect?.value) || 96);
+                    if (heightInput) heightInput.value = fromPixels(selectedHeightPx, currentUnit, Number(dpiSelect?.value) || 96);
+                    lockedRatio = selectedWidthPx / selectedHeightPx;
+                    updatePreviewAndValidation();
+                });
+            });
+        };
+
+        document.querySelectorAll('.ed-size-tab').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activeTab = tab.getAttribute('data-size-tab');
+                document.querySelectorAll('.ed-size-tab').forEach((t) => t.classList.toggle('active', t === tab));
+                if (activeTab === 'custom') {
+                    if (presetGrid) presetGrid.style.display = 'none';
+                    if (customPane) customPane.style.display = 'block';
+                    updatePreviewAndValidation();
+                } else {
+                    if (presetGrid) presetGrid.style.display = 'grid';
+                    if (customPane) customPane.style.display = 'none';
+                    renderPresets(activeTab);
+                }
+            });
+        });
+
+        widthInput?.addEventListener('input', () => {
+            if (aspectLocked && lockedRatio > 0 && heightInput) {
+                heightInput.value = Number(((Number(widthInput.value) || 0) / lockedRatio).toFixed(2));
+            }
+            updatePreviewAndValidation();
+        });
+        heightInput?.addEventListener('input', () => {
+            if (aspectLocked && lockedRatio > 0 && widthInput) {
+                widthInput.value = Number(((Number(heightInput.value) || 0) * lockedRatio).toFixed(2));
+            }
+            updatePreviewAndValidation();
+        });
+
+        unitSelect?.addEventListener('change', () => {
+            const dpi = Number(dpiSelect?.value) || 96;
+            const prevPxW = selectedWidthPx;
+            const prevPxH = selectedHeightPx;
+            currentUnit = unitSelect.value;
+            if (widthInput) widthInput.value = fromPixels(prevPxW, currentUnit, dpi);
+            if (heightInput) heightInput.value = fromPixels(prevPxH, currentUnit, dpi);
+            updatePreviewAndValidation();
+        });
+        dpiSelect?.addEventListener('change', updatePreviewAndValidation);
+
+        aspectBtn?.addEventListener('click', () => {
+            aspectLocked = !aspectLocked;
+            const w = Number(widthInput?.value) || 1;
+            const h = Number(heightInput?.value) || 1;
+            lockedRatio = w / h;
+            aspectBtn.setAttribute('aria-pressed', String(aspectLocked));
+            aspectBtn.innerHTML = `<i class="ph-bold ${aspectLocked ? 'ph-lock' : 'ph-lock-open'}"></i> ${aspectLocked ? 'Ratio Locked' : 'Lock Ratio'}`;
+        });
+
+        const swapDimensions = () => {
+            if (!widthInput || !heightInput) return;
+            const tmp = widthInput.value;
+            widthInput.value = heightInput.value;
+            heightInput.value = tmp;
+            if (aspectLocked && lockedRatio > 0) lockedRatio = 1 / lockedRatio;
+            updatePreviewAndValidation();
+        };
+
+        swapBtn?.addEventListener('click', swapDimensions);
+        orientBtn?.addEventListener('click', swapDimensions);
+
+        const closeModal = () => modal?.classList.remove('open');
+        this.openPageSizeModal = () => {
+            selectedWidthPx = this.cm.logicalWidth;
+            selectedHeightPx = this.cm.logicalHeight;
+            const dpi = Number(dpiSelect?.value) || 96;
+            if (widthInput) widthInput.value = fromPixels(selectedWidthPx, currentUnit, dpi);
+            if (heightInput) heightInput.value = fromPixels(selectedHeightPx, currentUnit, dpi);
+            renderPresets(activeTab === 'custom' ? 'social' : activeTab);
+            updatePreviewAndValidation();
+            modal?.classList.add('open');
+        };
+
+        closeBtn?.addEventListener('click', closeModal);
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        document.getElementById('applyNewDesignBtn')?.addEventListener('click', () => {
+            this.canvas.clear();
+            this.cm.setBackgroundColor('#FFFFFF');
+            this.cm.setDimensions(selectedWidthPx, selectedHeightPx);
+            const z = this.cm.fitToScreen();
+            this._updateZoomLabel(z);
+            this.updateDimsLabel();
+            clearSavedProject();
+            if (this.titleInput) this.titleInput.value = 'Untitled Design';
+            this.history.pushState();
+            this.layers.render();
+            this._markSaved('New canvas');
+            closeModal();
+        });
+
+        document.getElementById('resizeCropBtn')?.addEventListener('click', () => {
+            resizeExistingCanvas(this.cm, selectedWidthPx, selectedHeightPx, false);
+            const z = this.cm.fitToScreen();
+            this._updateZoomLabel(z);
+            this.updateDimsLabel();
+            this.history.pushState();
+            closeModal();
+            window.showToast?.(`Canvas resized to ${selectedWidthPx} × ${selectedHeightPx} px`, 'success');
+        });
+
+        document.getElementById('resizeScaleBtn')?.addEventListener('click', () => {
+            resizeExistingCanvas(this.cm, selectedWidthPx, selectedHeightPx, true);
+            const z = this.cm.fitToScreen();
+            this._updateZoomLabel(z);
+            this.updateDimsLabel();
+            this.history.pushState();
+            closeModal();
+            window.showToast?.(`Canvas & content scaled to ${selectedWidthPx} × ${selectedHeightPx} px`, 'success');
         });
     }
 }
