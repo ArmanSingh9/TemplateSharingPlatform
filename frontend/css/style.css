@@ -3618,3 +3618,354 @@ button, input, select, textarea {
     width: 100%;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MIDNIGHT INK & LUMINOUS LENS SHELL (GTA VI / ROCKSTAR ATMOSPHERIC PALETTE)
+   #100E18 Midnight Ink | #3B146B Deep Violet | #7B2D8F Purple | #C9349B Magenta
+   #F36A78 Coral Pink | #FF9B56 Orange | #FFBA47 Warm Gold | #F6F3FA Soft White
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --color-midnight: #100E18;
+  --color-deep-violet: #3B146B;
+  --color-purple: #7B2D8F;
+  --color-magenta: #C9349B;
+  --color-coral: #F36A78;
+  --color-orange: #FF9B56;
+  --color-gold: #FFBA47;
+  --color-soft-white: #F6F3FA;
+
+  --bg-canvas: #100E18;
+  --bg-surface: #181424;
+  --bg-surface-alt: #211B33;
+  --bg-muted: #292140;
+  --text-primary: #F6F3FA;
+  --text-secondary: #C7BEDB;
+  --text-muted: #988EB2;
+  --border-ink: rgba(246, 243, 250, 0.16);
+  --border-subtle: rgba(246, 243, 250, 0.12);
+  --stroke-sm: 1px solid rgba(246, 243, 250, 0.14);
+  --stroke-md: 1px solid rgba(246, 243, 250, 0.18);
+  --stroke-lg: 1.5px solid rgba(246, 243, 250, 0.22);
+  --stroke-control: 1px solid rgba(246, 243, 250, 0.16);
+  --shadow-offset-xs: 0 4px 12px rgba(16, 14, 24, 0.4);
+  --shadow-offset-sm: 0 10px 26px rgba(59, 20, 107, 0.34);
+  --shadow-offset-md: 0 16px 40px rgba(59, 20, 107, 0.42);
+  --shadow-offset-lg: 0 22px 54px rgba(59, 20, 107, 0.55);
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.main-nav {
+  background: rgba(16, 14, 24, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(246, 243, 250, 0.12);
+}
+
+.nav-logo-icon {
+  background: linear-gradient(135deg, #3B146B, #7B2D8F);
+  border: 1px solid rgba(246, 243, 250, 0.25);
+  box-shadow: 0 0 18px rgba(201, 52, 155, 0.35);
+}
+
+.nav-link {
+  color: var(--text-secondary);
+}
+.nav-link:hover,
+.nav-link.active {
+  background: rgba(123, 45, 143, 0.28);
+  color: var(--color-soft-white);
+  border-color: rgba(243, 106, 120, 0.45);
+}
+
+.btn-nav-primary {
+  background: var(--color-gold);
+  color: var(--color-midnight);
+  border: none;
+  font-weight: 800;
+}
+
+.btn-gold-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: var(--color-gold);
+  color: var(--color-midnight);
+  border: 1px solid rgba(255, 186, 71, 0.9);
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(255, 155, 86, 0.28);
+  transition: transform var(--transition-fast), filter var(--transition-fast);
+}
+.btn-gold-primary:hover,
+.btn-gold-primary:focus-visible {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.hero-lens-studio {
+  background:
+    radial-gradient(circle at 72% 42%, rgba(123, 45, 143, 0.42), transparent 52%),
+    radial-gradient(circle at 22% 28%, rgba(59, 20, 107, 0.52), transparent 55%),
+    var(--color-midnight);
+  padding-top: calc(var(--nav-height) + 34px);
+  padding-bottom: 44px;
+}
+
+.hero-lens-studio .hero-badge {
+  background: rgba(123, 45, 143, 0.28);
+  color: var(--color-soft-white);
+  border: 1px solid rgba(201, 52, 155, 0.5);
+  box-shadow: none;
+}
+
+.hero-lens-studio .hero-title {
+  color: var(--color-soft-white);
+}
+.hero-lens-studio .hero-title span {
+  background: linear-gradient(90deg, var(--color-magenta), var(--color-coral), var(--color-gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+.hero-lens-studio .hero-search {
+  background: rgba(24, 20, 36, 0.9);
+  border: 1px solid rgba(246, 243, 250, 0.2);
+  box-shadow: 0 10px 28px rgba(16, 14, 24, 0.6);
+}
+.hero-lens-studio .hero-search-btn {
+  background: linear-gradient(135deg, var(--color-purple), var(--color-magenta));
+  color: var(--color-soft-white);
+  border: none;
+}
+
+/* Signature Camera Lens Scene */
+.lens-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.lens-hero-frame {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(246, 243, 250, 0.16);
+  box-shadow:
+    0 24px 60px rgba(16, 14, 24, 0.85),
+    0 0 48px rgba(123, 45, 143, 0.35);
+  background: #100E18;
+}
+
+.lens-base-photo {
+  display: block;
+  width: 100%;
+  height: 336px;
+  object-fit: cover;
+}
+
+/* Rotatable optical focus ring overlay */
+.lens-ring-markers {
+  position: absolute;
+  right: 11%;
+  top: 12%;
+  width: 44%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px dashed rgba(243, 106, 120, 0.55);
+  box-shadow: inset 0 0 24px rgba(201, 52, 155, 0.3);
+  transform: rotate(var(--ring-rot, 0deg));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* Real template preview clipped inside the curved glass reflection */
+.lens-glass-clip {
+  position: absolute;
+  right: 17%;
+  top: 23%;
+  width: 24%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 186, 71, 0.65);
+  box-shadow:
+    0 8px 24px rgba(16, 14, 24, 0.7),
+    0 0 18px rgba(243, 106, 120, 0.45);
+  transform: perspective(600px) rotateY(-14deg) rotateZ(2deg);
+  pointer-events: none;
+}
+
+.lens-glass-clip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lens-glass-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(243, 106, 120, 0.22), transparent 55%, rgba(255, 186, 71, 0.16));
+}
+
+.lens-caption-pill {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 14, 24, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(246, 243, 250, 0.18);
+  color: var(--color-soft-white);
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.lens-dims-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(243, 106, 120, 0.22);
+  color: var(--color-orange);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.lens-switcher-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lens-switch-btn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 243, 250, 0.18);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-heading);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.lens-switch-btn.active {
+  background: linear-gradient(135deg, var(--color-purple), var(--color-magenta));
+  color: var(--color-soft-white);
+  border-color: var(--color-coral);
+  box-shadow: 0 6px 18px rgba(201, 52, 155, 0.35);
+}
+
+.category-bar,
+.site-footer {
+  background: var(--bg-surface);
+  border-color: rgba(246, 243, 250, 0.12);
+}
+
+.cat-btn.active {
+  background: var(--color-gold);
+  color: var(--color-midnight);
+  border-color: var(--color-gold);
+  box-shadow: 0 4px 14px rgba(255, 186, 71, 0.3);
+}
+
+@media (max-width: 768px) {
+  .lens-base-photo {
+    height: 226px;
+  }
+  .lens-open-editor-btn {
+    width: 100%;
+    max-width: 580px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lens-ring-markers,
+  .lens-switch-btn,
+  .btn-gold-primary {
+    transition: none !important;
+  }
+}
+
+/* Remove any legacy cartoon floating decorations on the luminous lens hero & fix cookie banner contrast */
+.hero-lens-studio .hero-decor-layer,
+.hero-lens-studio::before,
+.hero-lens-studio::after,
+.hero-lens-studio .hero-copy::before,
+.hero-lens-studio .hero-copy::after,
+.hero-lens-studio .hero-search::before,
+.hero-lens-studio .hero-search::after {
+  display: none !important;
+  content: none !important;
+}
+
+.cookie-banner {
+  background: #181424 !important;
+  color: #F6F3FA !important;
+  border-top: 1px solid rgba(246, 243, 250, 0.14) !important;
+}
+
+.cookie-banner a {
+  color: var(--color-gold) !important;
+}
+
+@media (max-width: 480px) {
+  .hero-lens-studio {
+    padding-left: 16px;
+    padding-right: 16px;
+    overflow-x: hidden;
+  }
+  .hero-lens-studio .hero-studio-grid,
+  .hero-lens-studio .hero-copy,
+  .lens-stage,
+  .lens-hero-frame {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .hero-lens-studio .hero-title {
+    font-size: clamp(1.75rem, 8vw, 2.3rem);
+    word-break: break-word;
+  }
+  .hero-lens-studio .hero-search {
+    width: 100%;
+    max-width: 100%;
+  }
+  .hero-lens-studio .hero-search input {
+    min-width: 0;
+    flex: 1;
+  }
+  .hero-lens-studio .hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .hero-lens-studio .hero-actions > a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

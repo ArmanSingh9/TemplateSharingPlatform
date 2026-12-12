@@ -154,8 +154,11 @@ async function runJourneyAtViewport(cdp, browserCdp, downloadDir, viewport) {
     while (Date.now() - start < 10000) {
         const files = fs.readdirSync(downloadDir).filter((f) => !f.endsWith('.crdownload'));
         if (files.length > 0) {
-            downloadedPng = path.join(downloadDir, files[0]);
-            break;
+            const candidate = path.join(downloadDir, files[0]);
+            if (fs.statSync(candidate).size > 1000) {
+                downloadedPng = candidate;
+                break;
+            }
         }
         await new Promise((r) => setTimeout(r, 200));
     }

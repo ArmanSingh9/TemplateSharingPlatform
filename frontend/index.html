@@ -16,10 +16,8 @@
     <a href="/" class="nav-logo" aria-label="TemplateHub Home">
       <div class="nav-logo-icon" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="8" height="8" rx="2.5" fill="#FFD35A" stroke="#201D38" stroke-width="2"/>
-          <rect x="13" y="3" width="8" height="8" rx="2.5" fill="#75E2BF" stroke="#201D38" stroke-width="2"/>
-          <rect x="3" y="13" width="8" height="8" rx="2.5" fill="#FF806E" stroke="#201D38" stroke-width="2"/>
-          <circle cx="17" cy="17" r="4" fill="#83D5FF" stroke="#201D38" stroke-width="2"/>
+          <circle cx="12" cy="12" r="9" stroke="#FFBA47" stroke-width="2"/>
+          <circle cx="12" cy="12" r="4.5" fill="#C9349B" stroke="#F6F3FA" stroke-width="1.5"/>
         </svg>
       </div>
       <span>TemplateHub</span>
@@ -59,105 +57,87 @@
 </nav>
 
 <!-- HERO SECTION -->
-<section class="hero-section hero-studio page-body">
+<section class="hero-section hero-lens-studio page-body">
   <div class="hero-studio-grid">
-    <!-- Left Column: Copy, Search, CTAs -->
+    <!-- Left Column: Copy, Search, Create a design -->
     <div class="hero-copy">
-      <div class="hero-badge"><i class="ph-bold ph-sparkle"></i> Creative Template &amp; Design Workspace</div>
-      <h1 class="hero-title">Your Imagination.<br><span>Your Design.</span></h1>
-      <p class="hero-subtitle">Create stunning designs, edit photos and bring your ideas to life in one creative workspace.</p>
+      <div class="hero-badge"><i class="ph-bold ph-aperture"></i> TemplateHub Creative Studio</div>
+      <h1 class="hero-title">What are you <span>creating?</span></h1>
+      <p class="hero-subtitle">Design luminous posters, gaming thumbnails, and social stories in one fast browser workspace.</p>
 
       <div class="hero-search" role="search">
         <i class="ph ph-magnifying-glass hero-search-icon" aria-hidden="true"></i>
-        <input type="text" id="heroSearchInput" placeholder="Search templates for presentations, posters, code..." aria-label="Search templates">
+        <input type="text" id="heroSearchInput" placeholder="Search posters, thumbnails, resumes, flyers..." aria-label="Search templates">
         <button type="button" class="hero-search-btn" id="heroSearchBtn">Search</button>
       </div>
 
       <div class="hero-actions">
-        <a href="/editor.html" class="btn-primary btn-bouncy" style="background:var(--color-yellow); color:var(--color-ink);"><i class="ph-bold ph-paint-brush"></i> Create Design</a>
-        <a href="/explore.html" class="btn-primary btn-bouncy"><i class="ph-bold ph-compass"></i> Explore Templates</a>
-        <a href="/upload.html" class="btn-outline btn-bouncy"><i class="ph-bold ph-upload-simple"></i> Upload Template</a>
+        <a href="/editor.html" class="btn-gold-primary"><i class="ph-bold ph-sparkle"></i> Create a design</a>
+        <a href="/explore.html" class="btn-outline"><i class="ph-bold ph-compass"></i> Explore Templates</a>
       </div>
     </div>
 
-    <!-- Right Column: Working Animation Desk Scene + Useful 3-Template Switcher -->
-    <div class="hero-stage anim-desk-stage" id="heroStage">
-      <div class="anim-desk-scene">
-        <img src="/images/hero-desk.jpg"
-             alt="Working animation desk with warm paper, pencil, and finished printed poster"
-             class="hero-desk-photo"
+    <!-- Right Column: Signature Camera Lens + 3D Anime Art Director Scene -->
+    <div class="hero-stage lens-stage" id="heroStage">
+      <div class="lens-hero-frame" id="lensHeroFrame" style="--ring-rot: 0deg;">
+        <img src="/images/hero-lens-director.jpg"
+             alt="Camera lens resting on a dark creator desk with a 3D anime art director adjusting a floating poster inside the curved glass"
+             class="lens-base-photo"
              width="960"
              height="540"
              fetchpriority="high"
              decoding="async">
 
-        <!-- Single Poster Split: B&W Pencil Storyboard Sketch (left) -> Vivid Template Preview (right) -->
-        <div class="anim-poster-card" id="animPosterCard">
-          <img id="heroScenePreviewImg"
+        <!-- Rotatable optical focus ring & coral/magenta reflection -->
+        <div class="lens-ring-markers" aria-hidden="true"></div>
+
+        <!-- Real editable template preview clipped inside the curved lens glass -->
+        <div class="lens-glass-clip">
+          <img id="heroLensPreviewImg"
                src="/images/previews/preview_brand.png"
-               alt="Shop Poster editable template preview"
-               class="anim-poster-color"
-               width="320"
-               height="220"
+               alt="Selected Poster template preview"
+               width="180"
+               height="130"
                decoding="async">
-          <div class="anim-poster-sketch" aria-hidden="true">
-            <img id="heroSceneSketchImg" src="/images/previews/preview_brand.png" alt="" width="320" height="220" decoding="async">
-          </div>
-          <div class="anim-split-line" aria-hidden="true"></div>
-          <span class="anim-poster-badge" id="heroSceneTitle">PC Repair Shop Poster</span>
-          <span class="anim-poster-dims" id="heroSceneDims">800 × 1120 px</span>
+          <span class="lens-glass-sheen" aria-hidden="true"></span>
         </div>
 
-        <!-- Original Cel-Shaded Illustrator's Hand Drawing the Contour -->
-        <svg class="anim-hand-svg" viewBox="0 0 180 140" fill="none" aria-hidden="true">
-          <!-- Mechanical Pencil -->
-          <g transform="rotate(-36 86 68)">
-            <rect x="40" y="56" width="76" height="14" rx="3" fill="#EF553F" stroke="#21192F" stroke-width="2.5"/>
-            <rect x="96" y="56" width="20" height="14" rx="2" fill="#8C9EFF" stroke="#21192F" stroke-width="2.5"/>
-            <path d="M40 56L22 63L40 70V56Z" fill="#FFF8ED" stroke="#21192F" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M27 61L22 63L27 65V61Z" fill="#21192F"/>
-          </g>
-          <!-- Cel-shaded Hand -->
-          <path d="M96 132C94 102 104 78 124 68C136 62 150 66 156 76L176 112V138H96V132Z" fill="#F2C1A0" stroke="#21192F" stroke-width="2.8" stroke-linejoin="round"/>
-          <path d="M124 68C116 84 114 104 118 126" stroke="#21192F" stroke-width="2" stroke-linecap="round"/>
-          <!-- Drawn contour trail -->
-          <path d="M16 118C28 96 40 82 52 78" stroke="#21192F" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4"/>
-        </svg>
-
-        <!-- Single Translucent 3D Colour Wheel with Physical Shadow Overlapping the Poster -->
-        <div class="anim-color-wheel" aria-hidden="true">
-          <div class="anim-wheel-disc"></div>
-          <div class="anim-wheel-hub"></div>
+        <div class="lens-caption-pill">
+          <span id="heroLensTitle">PC Repair Shop Poster</span>
+          <span class="lens-dims-tag" id="heroLensDims">800 × 1120 px</span>
         </div>
       </div>
 
-      <!-- Useful 3-Template Switcher + Real Edit Entry Point -->
-      <div class="hero-switcher-bar" role="tablist" aria-label="Choose a starter template">
-        <button type="button" class="hero-switch-btn active" role="tab" aria-selected="true"
-                data-tpl-id="tpl-pc-repair-poster"
-                data-tpl-title="PC Repair Shop Poster"
-                data-tpl-dims="800 × 1120 px"
-                data-tpl-img="/images/previews/preview_brand.png">
-          Shop Poster
-        </button>
-        <button type="button" class="hero-switch-btn" role="tab" aria-selected="false"
+      <!-- Format Switcher below the lens -->
+      <div class="lens-switcher-bar" role="tablist" aria-label="Switch template format">
+        <button type="button" class="lens-switch-btn" role="tab" aria-selected="false"
                 data-tpl-id="tpl-ps5-livestream-thumb"
                 data-tpl-title="PS5 Livestream Thumbnail"
                 data-tpl-dims="1280 × 720 px"
-                data-tpl-img="/images/previews/preview_code_dash.png">
-          Gaming Thumbnail
+                data-tpl-img="/images/previews/preview_code_dash.png"
+                data-ring-rot="-12deg">
+          Thumbnail
         </button>
-        <button type="button" class="hero-switch-btn" role="tab" aria-selected="false"
-                data-tpl-id="tpl-college-fest-poster"
-                data-tpl-title="College Fest Poster"
+        <button type="button" class="lens-switch-btn active" role="tab" aria-selected="true"
+                data-tpl-id="tpl-pc-repair-poster"
+                data-tpl-title="PC Repair Shop Poster"
                 data-tpl-dims="800 × 1120 px"
-                data-tpl-img="/images/previews/preview_marketing.png">
-          College Event Flyer
+                data-tpl-img="/images/previews/preview_brand.png"
+                data-ring-rot="0deg">
+          Poster
+        </button>
+        <button type="button" class="lens-switch-btn" role="tab" aria-selected="false"
+                data-tpl-id="tpl-whatsapp-sale-status"
+                data-tpl-title="WhatsApp Sale Status"
+                data-tpl-dims="1080 × 1920 px"
+                data-tpl-img="/images/previews/preview_marketing.png"
+                data-ring-rot="12deg">
+          Story
         </button>
       </div>
 
-      <a href="/editor.html?template=tpl-pc-repair-poster" id="heroEditDesignBtn" class="hero-edit-primary-cta">
-        <i class="ph-bold ph-pencil-simple"></i> Edit this design
+      <a href="/editor.html?template=tpl-pc-repair-poster" id="heroOpenEditorBtn" class="btn-gold-primary lens-open-editor-btn">
+        <i class="ph-bold ph-pencil-simple"></i> Open in editor
       </a>
     </div>
   </div>

@@ -242,7 +242,7 @@ function initAccessibilityAndTransitions() {
 
 function initHeroDecorations() {
     const hero = document.querySelector('.hero-section');
-    if (!hero || hero.querySelector('.hero-decor-layer')) return;
+    if (!hero || hero.classList.contains('hero-lens-studio') || hero.querySelector('.hero-decor-layer')) return;
 
     const layer = document.createElement('div');
     layer.className = 'hero-decor-layer';
@@ -448,8 +448,8 @@ function initCookieBanner() {
         bottom: 0;
         left: 0;
         right: 0;
-        background: var(--brand-gray-900);
-        color: rgba(255,255,255,0.9);
+        background: #181424;
+        color: #F6F3FA;
         padding: 16px 24px;
         z-index: 99999;
         display: flex;
@@ -457,21 +457,21 @@ function initCookieBanner() {
         justify-content: space-between;
         gap: 16px;
         flex-wrap: wrap;
-        border-top: 1px solid rgba(255,255,255,0.08);
+        border-top: 1px solid rgba(246, 243, 250, 0.14);
         font-family: 'Inter', sans-serif;
         animation: slideUpIn 0.4s ease forwards;
     `;
     banner.innerHTML = `
         <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:0;">
             <span style="font-size:1.3rem;">🍪</span>
-            <p style="font-size:0.82rem; font-weight:500; line-height:1.5; color:rgba(255,255,255,0.75); margin:0;">
+            <p style="font-size:0.82rem; font-weight:500; line-height:1.5; color:rgba(246,243,250,0.85); margin:0;">
                 We use cookies to improve your experience and analyze usage. By continuing, you agree to our 
-                <a href="/privacy.html" style="color:var(--brand-purple); font-weight:700;">Privacy Policy</a>.
+                <a href="/privacy.html" style="color:var(--color-gold, #FFBA47); font-weight:700;">Privacy Policy</a>.
             </p>
         </div>
         <div style="display:flex; gap:10px; flex-shrink:0;">
-            <button id="cookieDecline" style="padding:8px 16px; background:transparent; color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.15); border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:600; font-family:inherit;">Decline</button>
-            <button id="cookieAccept" style="padding:8px 18px; background:var(--brand-purple); color:white; border:none; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:700; font-family:inherit;">Accept All</button>
+            <button id="cookieDecline" style="padding:8px 16px; background:transparent; color:rgba(246,243,250,0.75); border:1px solid rgba(246,243,250,0.22); border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:600; font-family:inherit;">Decline</button>
+            <button id="cookieAccept" style="padding:8px 18px; background:var(--color-gold, #FFBA47); color:#100E18; border:none; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:700; font-family:inherit;">Accept All</button>
         </div>
     `;
     document.body.appendChild(banner);

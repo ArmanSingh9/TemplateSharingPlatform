@@ -1,12 +1,12 @@
 import api from '../shared/api.js';
 
 function initHeroTemplateSwitcher() {
-    const buttons = document.querySelectorAll('.hero-switch-btn');
-    const previewImg = document.getElementById('heroScenePreviewImg');
-    const sketchImg = document.getElementById('heroSceneSketchImg');
-    const titleEl = document.getElementById('heroSceneTitle');
-    const dimsEl = document.getElementById('heroSceneDims');
-    const editBtn = document.getElementById('heroEditDesignBtn');
+    const buttons = document.querySelectorAll('.lens-switch-btn');
+    const lensFrame = document.getElementById('lensHeroFrame');
+    const previewImg = document.getElementById('heroLensPreviewImg');
+    const titleEl = document.getElementById('heroLensTitle');
+    const dimsEl = document.getElementById('heroLensDims');
+    const editBtn = document.getElementById('heroOpenEditorBtn');
     if (!buttons.length || !editBtn) return;
 
     buttons.forEach((btn) => {
@@ -22,12 +22,13 @@ function initHeroTemplateSwitcher() {
             const tplTitle = btn.dataset.tplTitle || 'Template';
             const tplDims = btn.dataset.tplDims || '';
             const tplImg = btn.dataset.tplImg || '';
+            const ringRot = btn.dataset.ringRot || '0deg';
 
+            if (lensFrame) lensFrame.style.setProperty('--ring-rot', ringRot);
             if (previewImg && tplImg) {
                 previewImg.src = tplImg;
-                previewImg.alt = `${tplTitle} editable template preview`;
+                previewImg.alt = `${tplTitle} preview inside lens`;
             }
-            if (sketchImg && tplImg) sketchImg.src = tplImg;
             if (titleEl) titleEl.textContent = tplTitle;
             if (dimsEl) dimsEl.textContent = tplDims;
             editBtn.href = `/editor.html?template=${encodeURIComponent(tplId)}`;
