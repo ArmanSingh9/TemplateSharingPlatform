@@ -9,6 +9,7 @@
     "test:local": "node scripts/test-local-env.js",
     "test:journeys": "node scripts/test-four-journeys.js",
     "test:campaign": "node scripts/test-linked-campaign.js",
+    "test:check": "node scripts/test-design-check.js",
     "check:structure": "node scripts/check-structure.js"
   }
 }

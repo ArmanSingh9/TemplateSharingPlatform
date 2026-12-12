@@ -24,6 +24,7 @@ export const IMAGE_CUSTOM_PROPS = [
     'brandRole',
     'campaignField',
     'campaignFieldId',
+    'isBleed',
 ];
 
 export function validateAndDecodeImageFile(file) {

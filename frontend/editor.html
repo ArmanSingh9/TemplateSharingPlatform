@@ -62,6 +62,9 @@
     <button type="button" id="saveBtn" class="ed-btn">
       <i class="ph-bold ph-floppy-disk"></i> Save
     </button>
+    <button type="button" id="checkDesignBtn" class="ed-btn" title="Check design for clipped text, margins, low-res photos, and contrast">
+      <i class="ph-bold ph-check-circle"></i> Check design
+    </button>
     <button type="button" id="downloadBtn" class="ed-btn ed-btn-primary">
       <i class="ph-bold ph-download-simple"></i> Download
     </button>
@@ -878,6 +881,27 @@
         <i class="ph-bold ph-check"></i> Apply Cutout
       </button>
     </div>
+  </div>
+</div>
+
+<!-- DESIGN CHECK / PREFLIGHT MODAL -->
+<div class="quick-modal-backdrop" id="designCheckModal" role="dialog" aria-modal="true" aria-labelledby="designCheckModalTitle">
+  <div class="quick-modal ed-size-modal" style="max-width:560px;">
+    <button type="button" class="quick-modal-close" id="closeDesignCheckModal" aria-label="Close design check">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <h2 id="designCheckModalTitle" style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; margin-bottom:6px;">Check Design</h2>
+    <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:12px;">Click any finding to select that layer. Fixes are reversible with Undo.</p>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+      <select id="designCheckScope" class="ed-input" style="max-width:180px;">
+        <option value="all">All Pages</option>
+        <option value="current">Current Page</option>
+      </select>
+      <button type="button" id="designCheckRunBtn" class="ed-btn ed-btn-primary">Run Check</button>
+      <button type="button" id="designCheckUndoBtn" class="ed-btn" style="display:none;">Undo Last Fix</button>
+    </div>
+    <div id="designCheckSummary" style="font-size:0.85rem; font-weight:700; margin-bottom:10px;"></div>
+    <div id="designCheckList" style="max-height:320px; overflow:auto; display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 </div>
 

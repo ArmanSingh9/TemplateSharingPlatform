@@ -35,6 +35,7 @@ import {
 import { floodFillMask, composeCutoutImage } from './cutout.js';
 import { alignActiveObjects, distributeActiveObjects } from '../canvas/align.js';
 import { ELEMENT_CATEGORIES, ELEMENTS_CATALOG } from './elements.js';
+import { checkPagesForProblems, applyDesignFix } from './designCheck.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -68,6 +69,7 @@ export class ToolbarController {
         this._bindAlignAndGroupControls();
         this._bindElementsAndPen();
         this._bindExportPanel();
+        this._bindDesignCheckPanel();
         this._bindSmartResizeModal();
         this._bindBrandKits();
         this._bindBulkCreateModal();
@@ -279,6 +281,7 @@ export class ToolbarController {
         document.getElementById('saveBtn')?.addEventListener('click', doSave);
         document.getElementById('fileSaveBtn')?.addEventListener('click', doSave);
         document.getElementById('downloadBtn')?.addEventListener('click', doDownload);
+        document.getElementById('checkDesignBtn')?.addEventListener('click', () => this.openDesignCheckModal?.());
         document.getElementById('fileExportPngBtn')?.addEventListener('click', doDownload);
 
         document.getElementById('undoBtn')?.addEventListener('click', () => this.history.undo());
@@ -2334,5 +2337,129 @@ export class ToolbarController {
                 startBtn.disabled = false;
             }
         });
+    }
+
+    _bindDesignCheckPanel() {
+        const modal = document.getElementById('designCheckModal');
+        const closeBtn = document.getElementById('closeDesignCheckModal');
+        const scopeSel = document.getElementById('designCheckScope');
+        const runBtn = document.getElementById('designCheckRunBtn');
+        const undoBtn = document.getElementById('designCheckUndoBtn');
+        const summaryEl = document.getElementById('designCheckSummary');
+        const listEl = document.getElementById('designCheckList');
+        if (!modal) return;
+
+        let lastUndo = null;
+
+        const getScopedPages = () => {
+            if (!this.pageManager) {
+                return [{
+                    name: 'Page 1',
+                    width: this.cm.logicalWidth,
+                    height: this.cm.logicalHeight,
+                    canvasJSON: this.cm.canvas.toJSON(IMAGE_CUSTOM_PROPS),
+                }];
+            }
+            this.pageManager.syncActivePageFromCanvas();
+            const all = this.pageManager.pages;
+            if (scopeSel?.value === 'current') {
+                return [all[this.pageManager.activeIndex]].filter(Boolean);
+            }
+            return all;
+        };
+
+        const selectFindingObject = async (finding) => {
+            if (this.pageManager && finding.pageIndex !== this.pageManager.activeIndex) {
+                await this.pageManager.switchToPage(finding.pageIndex);
+            }
+            const objs = this.cm.canvas.getObjects();
+            const target = objs[finding.objectIndex];
+            if (target) {
+                this.cm.canvas.setActiveObject(target);
+                this.cm.canvas.requestRenderAll();
+                this.onSelectionChange?.();
+            }
+        };
+
+        const renderCheck = () => {
+            const pages = getScopedPages();
+            const baseOffset = scopeSel?.value === 'current' && this.pageManager ? this.pageManager.activeIndex : 0;
+            const findings = checkPagesForProblems(pages).map((f) => ({
+                ...f,
+                pageIndex: f.pageIndex + baseOffset,
+            }));
+
+            if (summaryEl) {
+                summaryEl.textContent = findings.length === 0
+                    ? 'No design issues found across selected pages.'
+                    : `${findings.length} issue${findings.length === 1 ? '' : 's'} found`;
+            }
+
+            if (!listEl) return;
+            if (findings.length === 0) {
+                listEl.innerHTML = '<div style="padding:14px;border:2px solid var(--border-ink);border-radius:10px;background:var(--color-sage,#ACCAAA);font-weight:700;">Everything looks print- and screen-ready!</div>';
+                return;
+            }
+
+            listEl.innerHTML = '';
+            findings.forEach((f) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'padding:10px 12px;border:2px solid var(--border-ink);border-radius:10px;background:var(--bg-surface-alt);display:flex;flex-direction:column;gap:6px;cursor:pointer;';
+                row.innerHTML = `
+                    <div style="font-size:0.75rem;font-weight:800;color:var(--color-cobalt);">${f.pageName} &bull; ${f.layerName}</div>
+                    <div style="font-size:0.86rem;font-weight:600;">${f.message}</div>
+                `;
+                row.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    selectFindingObject(f);
+                });
+
+                if (f.fixType) {
+                    const actions = document.createElement('div');
+                    actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+                    const fixBtn = document.createElement('button');
+                    fixBtn.type = 'button';
+                    fixBtn.className = 'ed-btn ed-btn-primary';
+                    fixBtn.textContent = f.fixLabel || 'Apply Fix';
+                    fixBtn.addEventListener('click', async () => {
+                        const pageList = this.pageManager ? this.pageManager.pages : pages;
+                        const targetPage = pageList[f.pageIndex];
+                        const res = applyDesignFix(targetPage, f);
+                        if (!res.applied) return;
+                        lastUndo = { pageIndex: f.pageIndex, page: res.undoPageSnapshot };
+                        if (this.pageManager) {
+                            this.pageManager.pages[f.pageIndex] = res.nextPage;
+                            if (this.pageManager.activeIndex === f.pageIndex) {
+                                await this.pageManager.switchToPage(f.pageIndex);
+                            }
+                        }
+                        if (undoBtn) undoBtn.style.display = 'inline-flex';
+                        window.showToast?.(res.description || 'Applied fix', 'success');
+                        renderCheck();
+                    });
+                    actions.appendChild(fixBtn);
+                    row.appendChild(actions);
+                }
+                listEl.appendChild(row);
+            });
+        };
+
+        undoBtn?.addEventListener('click', async () => {
+            if (!lastUndo || !this.pageManager) return;
+            this.pageManager.pages[lastUndo.pageIndex] = lastUndo.page;
+            await this.pageManager.switchToPage(lastUndo.pageIndex);
+            lastUndo = null;
+            undoBtn.style.display = 'none';
+            renderCheck();
+        });
+
+        runBtn?.addEventListener('click', renderCheck);
+        closeBtn?.addEventListener('click', () => modal.classList.remove('open'));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+        this.openDesignCheckModal = () => {
+            renderCheck();
+            modal.classList.add('open');
+        };
     }
 }
