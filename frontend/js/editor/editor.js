@@ -261,6 +261,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 width: tpl.width,
                 height: tpl.height,
                 canvasJSON: JSON.parse(JSON.stringify(tpl.canvasJSON)),
+                ...(Array.isArray(tpl.pages) ? { pages: JSON.parse(JSON.stringify(tpl.pages)), activePageIndex: 0 } : {}),
             });
             pageManager.initFromPages(pages, activePageIndex);
             cm.setDimensions(tpl.width, tpl.height);

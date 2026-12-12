@@ -2,6 +2,7 @@ import { BATCH_A_TEMPLATES } from './batches/batchA.js';
 import { BATCH_B_TEMPLATES } from './batches/batchB.js';
 import { BATCH_C_TEMPLATES } from './batches/batchC.js';
 import { BATCH_D_TEMPLATES } from './batches/batchD.js';
+import { BATCH_E_TEMPLATES } from './batches/batchE.js';
 
 const previewCache = new Map();
 
@@ -349,6 +350,7 @@ export function getStarterTemplates() {
         ...BATCH_B_TEMPLATES,
         ...BATCH_C_TEMPLATES,
         ...BATCH_D_TEMPLATES,
+        ...BATCH_E_TEMPLATES,
     ];
 }
 
