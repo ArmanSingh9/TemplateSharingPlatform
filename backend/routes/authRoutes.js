@@ -7,6 +7,7 @@ const {
     getUsers,
     forgotPassword,
     resetPassword,
+    previewResetEmail,
     googleSignIn,
     appleSignIn
 } = require('../controllers/authController');
@@ -16,6 +17,7 @@ router.post('/register', registerUser);
 router.post('/login', loginUser);
 router.post('/forgotpassword', forgotPassword);
 router.put('/resetpassword/:resettoken', resetPassword);
+router.get('/email-preview/:id', previewResetEmail);
 router.post('/google', googleSignIn);
 router.post('/apple', appleSignIn);
 

@@ -1,11 +1,8 @@
 const express = require('express');
-const dotenv = require('dotenv');
 const cors = require('cors');
 const path = require('path');
+const { env, getPublicRuntimeConfig } = require('./config/env');
 const connectDB = require('./config/db');
-
-// Load env vars
-dotenv.config();
 
 // Connect to database
 connectDB();
@@ -13,28 +10,25 @@ connectDB();
 const app = express();
 
 // ─── CORS ───────────────────────────────────────────────────────────────────
-// Allow Netlify, Vercel, and local development
-const allowedOrigins = [
+const allowedOrigins = Array.from(new Set([
     'http://localhost:5000',
     'http://localhost:3000',
     'http://127.0.0.1:5000',
-];
-
-// Add frontend URL from environment variable (set this in Render → FRONTEND_URL)
-if (process.env.FRONTEND_URL) {
-    allowedOrigins.push(process.env.FRONTEND_URL);
-}
+    'http://127.0.0.1:3000',
+    env.frontendUrl,
+    ...env.extraCorsOrigins,
+].filter(Boolean)));
 
 app.use(cors({
     origin: function (origin, callback) {
         // Allow requests with no origin (Postman, curl, mobile apps)
         if (!origin) return callback(null, true);
 
-        // Allow Netlify, Vercel, and custom domains
-        const isAllowed =
+        const isProdHostedOrigin = env.isProd && (
             origin.endsWith('.netlify.app') ||
-            origin.endsWith('.vercel.app') ||
-            allowedOrigins.includes(origin);
+            origin.endsWith('.vercel.app')
+        );
+        const isAllowed = isProdHostedOrigin || allowedOrigins.includes(origin);
 
         if (isAllowed) return callback(null, true);
 
@@ -58,13 +52,17 @@ app.use('/api/auth',      require('./routes/authRoutes'));
 app.use('/api/templates', require('./routes/templateRoutes'));
 app.use('/api/designs',   require('./routes/designRoutes'));
 
-// Health check — useful for Render uptime monitoring
+// Health check & public runtime config (no secrets)
 app.get('/api', (req, res) => {
     res.json({
         status:  'ok',
         message: 'TemplateHub API is running',
-        env:     process.env.NODE_ENV || 'development',
+        env:     env.nodeEnv,
     });
+});
+
+app.get('/api/config', (req, res) => {
+    res.json(getPublicRuntimeConfig());
 });
 
 // ─── Global Error Handler ────────────────────────────────────────────────────
@@ -75,9 +73,9 @@ app.use((err, req, res, next) => {
 });
 
 // ─── Start Server ────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
+const PORT = env.port;
 app.listen(PORT, () => {
-    console.log(`\n🚀 Server running on port ${PORT}`);
+    console.log(`\n🚀 Server running on port ${PORT} (${env.nodeEnv})`);
     console.log(`🔌 API at http://localhost:${PORT}/api`);
-    console.log(`🌍 CORS allowed origins: ${allowedOrigins.join(', ')} + *.netlify.app\n`);
+    console.log(`🌍 CORS allowed origins: ${allowedOrigins.join(', ')}\n`);
 });

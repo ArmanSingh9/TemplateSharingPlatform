@@ -1,0 +1,11 @@
+{
+  "name": "template-sharing-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TemplateHub local development workspace (HTML/CSS/JS frontend + Express/MongoDB backend)",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:backend": "node backend/server.js",
+    "test:local": "node scripts/test-local-env.js"
+  }
+}

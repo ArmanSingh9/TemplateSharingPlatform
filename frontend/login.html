@@ -6,7 +6,6 @@
     <title>Sign In | TemplateHub</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -31,25 +30,11 @@
       <h1>Welcome back</h1>
       <p class="auth-sub">Sign in to your creative workspace</p>
 
-      <!-- Social Logins -->
-      <div id="g_id_onload"
-           data-client_id="4251349550-iqadjqu6oepbnlbu866gm1kpleu8glkb.apps.googleusercontent.com"
-           data-context="signin"
-           data-ux_mode="popup"
-           data-callback="handleGoogleLogin"
-           data-auto_prompt="false">
+      <!-- Social Logins (rendered only when GOOGLE_CLIENT_ID is configured) -->
+      <div id="googleAuthContainer" style="display:none;">
+        <div id="googleSignInButton" data-text="continue_with" style="width:100%; display:flex; justify-content:center; margin-bottom:12px;"></div>
+        <div class="auth-divider">or</div>
       </div>
-      <div class="g_id_signin"
-           data-type="standard"
-           data-shape="rectangular"
-           data-theme="outline"
-           data-text="continue_with"
-           data-size="large"
-           data-logo_alignment="center"
-           style="width:100%; display:flex; justify-content:center; margin-bottom:12px;">
-      </div>
-
-      <div class="auth-divider">or</div>
 
       <!-- Email Form -->
       <form id="loginForm">

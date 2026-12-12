@@ -20,39 +20,34 @@ A full-stack web platform for sharing, discovering, and downloading free design 
 - Admin dashboard
 - Cookie consent & Privacy Policy
 
-## 📦 Quick Start (Local)
+## 📦 Quick Start (Local Development)
 
-### 1. Clone the repo
+### 1. Install backend dependencies
 ```bash
-git clone https://github.com/YOUR_USERNAME/templatehub.git
-cd templatehub/backend
-```
-
-### 2. Install dependencies
-```bash
+cd backend
 npm install
+cd ..
 ```
 
-### 3. Create `.env` file in the `backend/` folder
-```
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/template-sharing
-JWT_SECRET=your_secret_key_here
-```
+### 2. Ensure local MongoDB is running
+- Default local database: `mongodb://127.0.0.1:27017/templatehub_local`
+- Development & test modes automatically reject known production/hosted database hosts (`mongodb+srv://`, `mongodb.net`, etc.).
+- Optional environment overrides can be placed in `backend/.env` (see `backend/.env.example`).
 
-### 4. Seed the database (optional — adds sample templates)
-```bash
-node seed.js
-```
-
-### 5. Start the server
+### 3. Start both frontend and backend with one command (from repo root)
 ```bash
 npm run dev
 ```
+This launches:
+- **Frontend**: `http://localhost:3000`
+- **Backend API**: `http://localhost:5000/api`
+- **Local Uploads**: Saved in `backend/uploads/` and served at `http://localhost:5000/uploads/...`
+- **Local Password Reset Email Preview**: Written to `backend/uploads/email-previews/` and linked in the Forgot Password flow.
+- **Google Login**: Automatically hidden unless `GOOGLE_CLIENT_ID` is configured.
 
-### 6. Open in browser
-```
-http://localhost:5000
+### Optional: Docker Compose
+```bash
+docker compose up --build
 ```
 
 ## 🔐 Default Admin Account

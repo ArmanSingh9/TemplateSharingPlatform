@@ -1,4 +1,5 @@
 import api from './api.js';
+import { resolveAssetUrl } from './config.js';
 import { getStarterTemplates, generateStarterPreview } from './editor/starterTemplates.js';
 import { generateProjectId } from './editor/storage.js';
 
@@ -246,8 +247,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `<span class="stat-item"><i class="ph-fill ph-star" style="color:var(--color-yellow)"></i> ${t.averageRating.toFixed(1)}</span>`
             : `<span class="stat-item" style="font-size:0.72rem; color:var(--color-mint); font-weight:800;">NEW</span>`;
 
-        const previewHtml = t.previewImage
-            ? `<img src="${escapeHtml(t.previewImage)}" alt="${escapeHtml(t.title)}" loading="lazy" decoding="async">`
+        const resolvedPreview = resolveAssetUrl(t.previewImage);
+        const previewHtml = resolvedPreview
+            ? `<img src="${escapeHtml(resolvedPreview)}" alt="${escapeHtml(t.title)}" loading="lazy" decoding="async">`
             : `<div class="card-preview-placeholder">
                  <i class="ph-bold ph-file-text"></i>
                  <span>${escapeHtml(t.category || 'Template')} &bull; ${escapeHtml(format)}</span>
@@ -303,8 +305,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const editable = isTemplateEditable(t);
         const isSaved = getBookmarks().includes(t._id);
 
-        modalPreview.innerHTML = t.previewImage
-            ? `<img src="${escapeHtml(t.previewImage)}" alt="${escapeHtml(t.title)}">`
+        const modalPreviewUrl = resolveAssetUrl(t.previewImage);
+        modalPreview.innerHTML = modalPreviewUrl
+            ? `<img src="${escapeHtml(modalPreviewUrl)}" alt="${escapeHtml(t.title)}">`
             : `<div class="card-preview-placeholder"><i class="ph-bold ph-file-text"></i><span>${escapeHtml(t.category || 'Template')}</span></div>`;
 
         modalCategory.textContent = t.category || 'Template';

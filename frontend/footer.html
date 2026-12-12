@@ -152,8 +152,11 @@
   // Fetch live stats
   async function fetchFooterStats() {
     try {
-      // Use known backend URL since frontend is on Vercel and backend is on Render
-      const apiUrl = 'https://templatehub-backend-l9yp.onrender.com/api';
+      const apiUrl = window.TemplateHubConfig?.API_URL || (
+        ['localhost', '127.0.0.1', '0.0.0.0', '[::1]'].includes(window.location.hostname)
+          ? `http://${window.location.hostname}:5000/api`
+          : 'https://templatehub-backend-l9yp.onrender.com/api'
+      );
       const res = await fetch(`${apiUrl}/templates/stats`);
       
       if (!res.ok) throw new Error('Failed to fetch stats');

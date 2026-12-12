@@ -19,6 +19,7 @@ backend/uploads/*.ipynb
 backend/uploads/*.html
 backend/uploads/*.png
 backend/uploads/1776*
+backend/uploads/email-previews/
 
 # ─── OS Files ────────────────────────────────────
 .DS_Store

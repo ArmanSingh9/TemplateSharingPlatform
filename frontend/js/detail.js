@@ -1,4 +1,5 @@
 import api from './api.js';
+import { resolveAssetUrl } from './config.js';
 import {
     getStarterTemplateById,
     generateStarterPreview,
@@ -66,8 +67,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const icon = iconMap[template.category] || 'ph-file';
         const creatorName = template.uploadedBy?.name || 'Anonymous';
 
-        const previewContent = template.previewImage
-            ? `<img src="${template.previewImage}" alt="${template.title}" style="width:100%;height:100%;object-fit:cover;">`
+        const resolvedPreview = resolveAssetUrl(template.previewImage);
+        const previewContent = resolvedPreview
+            ? `<img src="${resolvedPreview}" alt="${template.title}" style="width:100%;height:100%;object-fit:cover;">`
             : `<div class="card-preview-placeholder ${bgClass}" style="width:100%;height:100%;">
                  <i class="ph-bold ${icon}" style="font-size:5rem;"></i>
                  <span>${template.category}</span>

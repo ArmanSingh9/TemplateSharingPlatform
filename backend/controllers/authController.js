@@ -2,9 +2,11 @@ const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const { env } = require('../config/env');
+const { sendPasswordResetEmail, getEmailPreviewHtml } = require('../services/emailService');
 
 const generateToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
+    return jwt.sign({ id }, env.jwtSecret, { expiresIn: '30d' });
 };
 
 // @desc    Register a new user
@@ -111,13 +113,28 @@ const forgotPassword = async (req, res) => {
 
         await user.save();
 
-        // In a real app, send email here. Because we don't have configured SMTP,
-        // we will send the token back in the response for dev/testing.
-        res.status(200).json({ 
-            success: true, 
-            message: 'Password reset flow initiated.',
-            resetToken // ONLY for dev, REMOVE in production
+        const apiBaseUrl = `${req.protocol}://${req.get('host')}`;
+        const emailResult = await sendPasswordResetEmail({
+            to: user.email,
+            name: user.name,
+            resetToken,
+            apiBaseUrl,
         });
+
+        const responsePayload = {
+            success: true,
+            message: emailResult.provider === 'local-preview'
+                ? 'Password reset preview generated locally.'
+                : 'Password reset email sent.',
+        };
+
+        if (!env.isProd) {
+            responsePayload.resetToken = resetToken;
+            responsePayload.resetUrl = emailResult.resetUrl;
+            responsePayload.previewUrl = emailResult.previewUrl;
+        }
+
+        res.status(200).json(responsePayload);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -152,10 +169,27 @@ const resetPassword = async (req, res) => {
     }
 };
 
+// @desc    Local-only password reset email preview
+// @route   GET /api/auth/email-preview/:id
+const previewResetEmail = (req, res) => {
+    if (env.isProd) {
+        return res.status(404).json({ message: 'Not found' });
+    }
+    const html = getEmailPreviewHtml(req.params.id);
+    if (!html) {
+        return res.status(404).send('Email preview not found.');
+    }
+    res.type('html').send(html);
+};
+
 // @desc    Google Sign In
 // @route   POST /api/auth/google
 const googleSignIn = async (req, res) => {
     try {
+        if (!env.googleClientId) {
+            return res.status(503).json({ message: 'Google Sign-In is not configured in this environment.' });
+        }
+
         const { credential } = req.body;
         
         if (!credential) {
@@ -163,13 +197,12 @@ const googleSignIn = async (req, res) => {
         }
 
         // Verify the token with Google
-        const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '4251349550-iqadjqu6oepbnlbu866gm1kpleu8glkb.apps.googleusercontent.com';
         const { OAuth2Client } = require('google-auth-library');
-        const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+        const googleClient = new OAuth2Client(env.googleClientId);
         
         const ticket = await googleClient.verifyIdToken({
             idToken: credential,
-            audience: GOOGLE_CLIENT_ID,
+            audience: env.googleClientId,
         });
 
         const payload = ticket.getPayload();
@@ -222,6 +255,7 @@ module.exports = {
     getUsers, 
     forgotPassword, 
     resetPassword,
+    previewResetEmail,
     googleSignIn,
     appleSignIn
 };

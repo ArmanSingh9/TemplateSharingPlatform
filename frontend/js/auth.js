@@ -1,8 +1,45 @@
 import api from './api.js';
+import { getRuntimeConfig } from './config.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('loginForm');
     const registerForm = document.getElementById('registerForm');
+
+    async function initGoogleSignIn() {
+        const container = document.getElementById('googleAuthContainer');
+        const btnTarget = document.getElementById('googleSignInButton');
+        if (!container || !btnTarget) return;
+
+        const config = await getRuntimeConfig();
+        if (!config?.googleLoginEnabled || !config?.googleClientId) {
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+            if (!window.google?.accounts?.id) return;
+            window.google.accounts.id.initialize({
+                client_id: config.googleClientId,
+                callback: window.handleGoogleLogin,
+                auto_prompt: false,
+            });
+            window.google.accounts.id.renderButton(btnTarget, {
+                type: 'standard',
+                shape: 'rectangular',
+                theme: 'outline',
+                text: btnTarget.dataset.text || 'continue_with',
+                size: 'large',
+                logo_alignment: 'center',
+            });
+            container.style.display = 'block';
+        };
+        document.head.appendChild(script);
+    }
+
+    initGoogleSignIn();
 
     // LOGIN FORM
     if (loginForm) {

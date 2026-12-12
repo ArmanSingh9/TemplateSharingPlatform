@@ -1,4 +1,5 @@
 import api from './api.js';
+import { resolveAssetUrl } from './config.js';
 import {
     getCurrentOwnerKey, listDrafts, getDraftById, saveDraftSafe,
     trashDraft, deleteDraftPermanently,
@@ -256,8 +257,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         container.innerHTML = templates.map(t => {
             const cat = (t.category || '').toLowerCase();
             const bgClass = catBgMap[cat] || 'bg-other';
-            const thumb = t.previewImage
-                ? `<img src="${t.previewImage}" alt="${t.title}">`
+            const resolvedThumb = resolveAssetUrl(t.previewImage);
+            const thumb = resolvedThumb
+                ? `<img src="${resolvedThumb}" alt="${t.title}">`
                 : `<div class="${bgClass}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:8px;"><i class="ph-bold ph-file-text" style="color:rgba(255,255,255,0.8);font-size:1.2rem;"></i></div>`;
 
             return `

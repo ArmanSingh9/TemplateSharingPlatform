@@ -152,8 +152,16 @@ window.createTemplateCard = function(template, delay = 0) {
         ? `<span class="stat-item"><i class="ph-fill ph-star" style="color:var(--brand-yellow)"></i> ${template.averageRating.toFixed(1)}</span>` 
         : `<span class="stat-item" style="font-size:0.72rem; color:var(--brand-mint); font-weight:700;">NEW</span>`;
 
-    const previewHtml = template.previewImage
-        ? `<img src="${template.previewImage}" alt="${template.title}" loading="lazy" decoding="async">`
+    const previewSrc = template.previewImage
+        ? (window.TemplateHubConfig?.resolveAssetUrl
+            ? window.TemplateHubConfig.resolveAssetUrl(template.previewImage)
+            : (template.previewImage.startsWith('/uploads/') && ['localhost', '127.0.0.1', '0.0.0.0', '[::1]'].includes(window.location.hostname)
+                ? `http://${window.location.hostname}:5000${template.previewImage}`
+                : template.previewImage))
+        : '';
+
+    const previewHtml = previewSrc
+        ? `<img src="${previewSrc}" alt="${template.title}" loading="lazy" decoding="async">`
         : `<div class="card-preview-placeholder">
              <i class="ph-bold ${iconName}"></i>
              <span>${template.category || 'Template'}</span>

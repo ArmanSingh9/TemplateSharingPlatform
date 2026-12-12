@@ -3,25 +3,22 @@ const path = require('path');
 const fs = require('fs');
 const { v2: cloudinary } = require('cloudinary');
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
+const { env } = require('../config/env');
 
 // ─────────────────────────────────────────────────────
-//  CLOUDINARY CONFIG
-//  Set these 3 env vars in Railway / .env file:
-//    CLOUDINARY_CLOUD_NAME=xxxx
-//    CLOUDINARY_API_KEY=xxxx
-//    CLOUDINARY_API_SECRET=xxxx
+//  CLOUDINARY CONFIG (optional; defaults to local disk)
 // ─────────────────────────────────────────────────────
-const useCloudinary = !!(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-    process.env.CLOUDINARY_API_KEY &&
-    process.env.CLOUDINARY_API_SECRET
+const useCloudinary = Boolean(
+    env.cloudinary.cloudName &&
+    env.cloudinary.apiKey &&
+    env.cloudinary.apiSecret
 );
 
 if (useCloudinary) {
     cloudinary.config({
-        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-        api_key:    process.env.CLOUDINARY_API_KEY,
-        api_secret: process.env.CLOUDINARY_API_SECRET,
+        cloud_name: env.cloudinary.cloudName,
+        api_key:    env.cloudinary.apiKey,
+        api_secret: env.cloudinary.apiSecret,
     });
     console.log('☁️  Cloudinary storage: ENABLED');
 } else {

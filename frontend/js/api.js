@@ -1,4 +1,4 @@
-const API_URL = 'https://templatehub-backend-l9yp.onrender.com/api';
+import { API_URL } from './config.js';
 
 const api = {
     getHeaders(isFormData = false) {
