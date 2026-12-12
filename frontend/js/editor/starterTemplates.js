@@ -5,6 +5,7 @@ import { BATCH_D_TEMPLATES } from './batches/batchD.js';
 import { BATCH_E_TEMPLATES } from './batches/batchE.js';
 import { BATCH_F_TEMPLATES } from './batches/batchF.js';
 import { BATCH_G_TEMPLATES } from './batches/batchG.js';
+import { BATCH_H_TEMPLATES } from './batches/batchH.js';
 
 const previewCache = new Map();
 
@@ -355,6 +356,7 @@ export function getStarterTemplates() {
         ...BATCH_E_TEMPLATES,
         ...BATCH_F_TEMPLATES,
         ...BATCH_G_TEMPLATES,
+        ...BATCH_H_TEMPLATES,
     ];
 }
 
