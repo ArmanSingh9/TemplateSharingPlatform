@@ -1,5 +1,6 @@
 const Design = require('../models/Design');
 const { getImageUrl } = require('../middleware/uploadMiddleware');
+const { serializeDesignSummary, serializeDesignDocument } = require('../utils/serializers');
 
 // @desc    List signed-in user's private designs (active or trashed)
 // @route   GET /api/designs
@@ -14,21 +15,7 @@ const listDesigns = async (req, res) => {
             .select('title documentVersion revision width height thumb activePageIndex trashedAt createdAt updatedAt pages')
             .sort({ updatedAt: -1 });
 
-        const summaries = designs.map((d) => ({
-            _id: d._id,
-            title: d.title,
-            documentVersion: d.documentVersion,
-            revision: d.revision,
-            width: d.width,
-            height: d.height,
-            thumb: d.thumb,
-            pagesCount: Array.isArray(d.pages) && d.pages.length > 0 ? d.pages.length : 1,
-            trashedAt: d.trashedAt,
-            createdAt: d.createdAt,
-            updatedAt: d.updatedAt,
-        }));
-
-        res.json(summaries);
+        res.json(designs.map(serializeDesignSummary));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -45,7 +32,7 @@ const getDesignById = async (req, res) => {
         if (design.owner.toString() !== req.user._id.toString()) {
             return res.status(403).json({ message: 'Not authorized to access this private design' });
         }
-        res.json(design);
+        res.json(serializeDesignDocument(design));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
