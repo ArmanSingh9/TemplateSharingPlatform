@@ -96,6 +96,10 @@
         <i class="ph-bold ph-palette"></i>
         <span>Colours</span>
       </button>
+      <button type="button" class="ed-rail-tab" data-tab="brand" role="tab" aria-selected="false">
+        <i class="ph-bold ph-crown"></i>
+        <span>Brand</span>
+      </button>
       <button type="button" class="ed-rail-tab" data-tab="layers" role="tab" aria-selected="false">
         <i class="ph-bold ph-stack"></i>
         <span>Layers</span>
@@ -310,6 +314,56 @@
           </select>
         </div>
         <button type="button" id="runReplaceColorBtn" class="ed-btn" style="width:100%; font-size:0.74rem;">Replace Colour</button>
+      </div>
+
+      <!-- BRAND KIT TAB -->
+      <div class="ed-tab-pane" data-pane="brand">
+        <h2 class="ed-panel-title">Brand Kits</h2>
+        <div class="ed-prop-field" style="margin-bottom:8px;">
+          <label for="bkNameInput">Brand Name</label>
+          <input type="text" id="bkNameInput" class="ed-font-search" value="My Brand Kit" style="margin:0;">
+        </div>
+
+        <div class="ed-prop-field" style="margin-bottom:8px;">
+          <label>Brand Logo</label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div id="bkLogoPreview" class="ed-layer-thumb" style="width:42px; height:42px;"><i class="ph-bold ph-image"></i></div>
+            <label class="ed-btn" style="flex:1; font-size:0.75rem;">
+              <i class="ph-bold ph-upload-simple"></i> Upload Logo
+              <input type="file" id="bkLogoInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
+            </label>
+          </div>
+        </div>
+
+        <div class="ed-prop-row" style="margin-bottom:6px;">
+          <label for="bkPrimaryColor">Primary Colour</label>
+          <input type="color" id="bkPrimaryColor" value="#6142DB">
+        </div>
+        <div class="ed-prop-row" style="margin-bottom:6px;">
+          <label for="bkSecondaryColor">Secondary Colour</label>
+          <input type="color" id="bkSecondaryColor" value="#FFD35A">
+        </div>
+        <div class="ed-prop-row" style="margin-bottom:8px;">
+          <label for="bkBgColor">Background Colour</label>
+          <input type="color" id="bkBgColor" value="#FFF9EF">
+        </div>
+
+        <div class="ed-prop-field" style="margin-bottom:8px;">
+          <label for="bkHeadingFont">Heading Font</label>
+          <select id="bkHeadingFont" class="ed-dims-select" style="height:34px;"></select>
+        </div>
+        <div class="ed-prop-field" style="margin-bottom:10px;">
+          <label for="bkBodyFont">Body Font</label>
+          <select id="bkBodyFont" class="ed-dims-select" style="height:34px;"></select>
+        </div>
+
+        <div style="display:flex; gap:6px; margin-bottom:12px;">
+          <button type="button" id="bkSaveBtn" class="ed-btn" style="flex:1; font-size:0.76rem;">Save Kit</button>
+          <button type="button" id="bkApplyOpenBtn" class="ed-btn ed-btn-primary" style="flex:1; font-size:0.76rem;">Apply Brand</button>
+        </div>
+
+        <h3 class="ed-sub-title">Saved Brand Kits</h3>
+        <div id="bkSavedList" class="ed-palettes-list"></div>
       </div>
 
       <!-- LAYERS TAB -->
@@ -652,6 +706,18 @@
           </select>
         </div>
       </div>
+
+      <div class="ed-prop-field">
+        <label for="propBrandRole">Brand Role</label>
+        <select id="propBrandRole" class="ed-dims-select" style="height:32px;">
+          <option value="">None</option>
+          <option value="logo">Logo</option>
+          <option value="heading">Heading</option>
+          <option value="body">Body</option>
+          <option value="accent">Accent</option>
+          <option value="background">Background</option>
+        </select>
+      </div>
     </div>
   </aside>
 </div>
@@ -894,6 +960,50 @@
       <button type="button" id="smartResizeCancelBtn" class="ed-btn">Close</button>
       <button type="button" id="smartResizeAddSelectedBtn" class="ed-btn ed-btn-primary">
         <i class="ph-bold ph-plus"></i> Add Selected as New Pages
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- APPLY BRAND KIT MODAL -->
+<div class="quick-modal-backdrop" id="applyBrandModal" role="dialog" aria-modal="true" aria-labelledby="applyBrandTitle">
+  <div class="quick-modal ed-size-modal" style="max-width:680px;">
+    <button type="button" class="quick-modal-close" id="closeApplyBrandModal" aria-label="Close apply brand">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <h2 id="applyBrandTitle" style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; margin-bottom:10px;">Apply Brand Kit</h2>
+
+    <div class="quick-modal-grid" style="grid-template-columns: 1fr 1fr;">
+      <div class="ed-smart-thumb" id="applyBrandPreviewBox" style="height:260px;">
+        <span style="font-size:0.8rem; color:var(--text-muted);">Rendering preview...</span>
+      </div>
+      <div class="ed-props-form">
+        <div class="ed-prop-field">
+          <label for="applyBrandScope">Apply To</label>
+          <select id="applyBrandScope" class="ed-dims-select" style="height:34px;">
+            <option value="current">Current Page</option>
+            <option value="all">All Pages</option>
+          </select>
+        </div>
+        <div class="ed-prop-field">
+          <label for="mapFromPrimary">Map Existing Primary Colour</label>
+          <select id="mapFromPrimary" class="ed-dims-select" style="height:34px;"></select>
+        </div>
+        <div class="ed-prop-field">
+          <label for="mapFromSecondary">Map Existing Accent Colour</label>
+          <select id="mapFromSecondary" class="ed-dims-select" style="height:34px;"></select>
+        </div>
+        <label class="ed-check-row">
+          <input type="checkbox" id="applyUntaggedCheck" checked>
+          <span>Map untagged text &amp; colours</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="ed-size-modal-footer">
+      <button type="button" id="applyBrandCancelBtn" class="ed-btn">Cancel</button>
+      <button type="button" id="applyBrandConfirmBtn" class="ed-btn ed-btn-primary">
+        <i class="ph-bold ph-check"></i> Apply Brand
       </button>
     </div>
   </div>

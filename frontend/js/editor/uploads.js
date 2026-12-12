@@ -21,6 +21,7 @@ export const IMAGE_CUSTOM_PROPS = [
     'layoutAnchor',
     'layoutScaleMode',
     'focalPoint',
+    'brandRole',
 ];
 
 export function validateAndDecodeImageFile(file) {

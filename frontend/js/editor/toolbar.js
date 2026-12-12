@@ -2,6 +2,10 @@ import { saveProject, saveProjectToDevice, clearSavedProject } from './storage.j
 import { saveAssetToIDB, listAssetsFromIDB } from './idbStorage.js';
 import { runExportJob, computePhysicalMm, renderPageToDataUrl } from './export.js';
 import { SMART_RESIZE_PRESETS, computeSmartResizedPage } from './smartResize.js';
+import {
+    getSavedBrandKits, saveBrandKit, detectLegacyColors,
+    applyBrandKitToCanvasJSON, ensureBrandKitFontsLoaded,
+} from './brandKit.js';
 import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
 import {
     getAllFonts, getFavoriteFonts, toggleFavoriteFont,
@@ -20,7 +24,7 @@ import {
     extractPaletteFromImage, buildFabricGradient, applyColorToObject, replaceColorInCanvas,
 } from './colors.js';
 import {
-    validateAndDecodeImageFile, loadProjectAssets, saveProjectAsset,
+    IMAGE_CUSTOM_PROPS, validateAndDecodeImageFile, loadProjectAssets, saveProjectAsset,
     applyImageCropAndFrame, replacePhotoPreservingFrame,
 } from './uploads.js';
 import {
@@ -63,6 +67,7 @@ export class ToolbarController {
         this._bindElementsAndPen();
         this._bindExportPanel();
         this._bindSmartResizeModal();
+        this._bindBrandKits();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -323,6 +328,8 @@ export class ToolbarController {
             if (ancSel) ancSel.value = obj.layoutAnchor || 'center';
             const sclSel = document.getElementById('propScaleMode');
             if (sclSel) sclSel.value = obj.layoutScaleMode || 'auto';
+            const roleSel = document.getElementById('propBrandRole');
+            if (roleSel) roleSel.value = obj.brandRole || '';
             const repWrap = document.getElementById('replaceImageWrap');
             if (repWrap) repWrap.style.display = obj.type === 'image' ? 'flex' : 'none';
             if (obj.type === 'image') {
@@ -1372,6 +1379,194 @@ export class ToolbarController {
             active.set('layoutScaleMode', e.target.value);
             this.history.pushState();
         });
+        document.getElementById('propBrandRole')?.addEventListener('change', (e) => {
+            const active = this.canvas.getActiveObject();
+            if (!active) return;
+            active.set('brandRole', e.target.value);
+            this.history.pushState();
+        });
+    }
+
+    _bindBrandKits() {
+        const nameIn = document.getElementById('bkNameInput');
+        const logoIn = document.getElementById('bkLogoInput');
+        const logoPrev = document.getElementById('bkLogoPreview');
+        const primIn = document.getElementById('bkPrimaryColor');
+        const secIn = document.getElementById('bkSecondaryColor');
+        const bgIn = document.getElementById('bkBgColor');
+        const headSel = document.getElementById('bkHeadingFont');
+        const bodySel = document.getElementById('bkBodyFont');
+        const saveBtn = document.getElementById('bkSaveBtn');
+        const openApplyBtn = document.getElementById('bkApplyOpenBtn');
+        const savedListEl = document.getElementById('bkSavedList');
+
+        const modal = document.getElementById('applyBrandModal');
+        const closeModalBtn = document.getElementById('closeApplyBrandModal');
+        const cancelModalBtn = document.getElementById('applyBrandCancelBtn');
+        const confirmApplyBtn = document.getElementById('applyBrandConfirmBtn');
+        const scopeSel = document.getElementById('applyBrandScope');
+        const mapPrimSel = document.getElementById('mapFromPrimary');
+        const mapSecSel = document.getElementById('mapFromSecondary');
+        const untaggedCheck = document.getElementById('applyUntaggedCheck');
+        const previewBox = document.getElementById('applyBrandPreviewBox');
+        if (!saveBtn) return;
+
+        let curLogo = { dataUrl: '', width: 0, height: 0 };
+
+        const populateFontSelects = () => {
+            const opts = getAllFonts().map((f) => `<option value="${f.family}">${f.family}</option>`).join('');
+            if (headSel) { headSel.innerHTML = opts; headSel.value = 'Plus Jakarta Sans'; }
+            if (bodySel) { bodySel.innerHTML = opts; bodySel.value = 'Inter'; }
+        };
+        populateFontSelects();
+
+        const getKitFromInputs = () => ({
+            name: nameIn?.value || 'My Brand Kit',
+            logoDataUrl: curLogo.dataUrl,
+            logoWidth: curLogo.width,
+            logoHeight: curLogo.height,
+            primaryColor: primIn?.value || '#6142DB',
+            secondaryColor: secIn?.value || '#FFD35A',
+            backgroundColor: bgIn?.value || '#FFF9EF',
+            headingFont: headSel?.value || 'Plus Jakarta Sans',
+            bodyFont: bodySel?.value || 'Inter',
+        });
+
+        const loadKitIntoInputs = (kit) => {
+            if (!kit) return;
+            if (nameIn) nameIn.value = kit.name || 'My Brand Kit';
+            if (primIn) primIn.value = kit.primaryColor || '#6142DB';
+            if (secIn) secIn.value = kit.secondaryColor || '#FFD35A';
+            if (bgIn) bgIn.value = kit.backgroundColor || '#FFF9EF';
+            if (headSel && kit.headingFont) headSel.value = kit.headingFont;
+            if (bodySel && kit.bodyFont) bodySel.value = kit.bodyFont;
+            curLogo = { dataUrl: kit.logoDataUrl || '', width: kit.logoWidth || 0, height: kit.logoHeight || 0 };
+            if (logoPrev) {
+                logoPrev.innerHTML = curLogo.dataUrl
+                    ? `<img src="${curLogo.dataUrl}" alt="Brand logo">`
+                    : '<i class="ph-bold ph-image"></i>';
+            }
+        };
+
+        const renderSavedKits = () => {
+            if (!savedListEl) return;
+            const kits = getSavedBrandKits();
+            if (kits.length === 0) {
+                savedListEl.innerHTML = `<p style="font-size:0.76rem; color:var(--text-muted);">No saved brand kits yet.</p>`;
+                return;
+            }
+            savedListEl.innerHTML = kits.map((k, idx) => `
+                <div class="ed-palette-card" style="cursor:pointer;" data-load-kit="${idx}">
+                    <div class="ed-palette-head">
+                        <span>${k.name}</span>
+                        <span style="font-size:0.66rem; color:var(--text-muted);">${k.headingFont}</span>
+                    </div>
+                    <div class="ed-swatch-row">
+                        <span class="ed-mini-swatch" style="background:${k.primaryColor};"></span>
+                        <span class="ed-mini-swatch" style="background:${k.secondaryColor};"></span>
+                        <span class="ed-mini-swatch" style="background:${k.backgroundColor};"></span>
+                    </div>
+                </div>
+            `).join('');
+            savedListEl.querySelectorAll('[data-load-kit]').forEach((card) => {
+                card.addEventListener('click', () => {
+                    loadKitIntoInputs(kits[Number(card.getAttribute('data-load-kit'))]);
+                    window.showToast?.('Brand kit loaded into editor', 'success');
+                });
+            });
+        };
+
+        logoIn?.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const decoded = await validateAndDecodeImageFile(file);
+                curLogo = { dataUrl: decoded.dataUrl, width: decoded.width, height: decoded.height };
+                saveProjectAsset(decoded, this.projectId);
+                saveAssetToIDB(decoded, this.projectId).catch(() => {});
+                if (logoPrev) logoPrev.innerHTML = `<img src="${decoded.dataUrl}" alt="Brand logo">`;
+            } catch (err) {
+                window.showToast?.(err.message || 'Invalid logo file', 'error');
+            }
+            e.target.value = '';
+        });
+
+        saveBtn.addEventListener('click', () => {
+            const saved = saveBrandKit(getKitFromInputs());
+            renderSavedKits();
+            window.showToast?.(`Saved "${saved.name}"!`, 'success');
+        });
+
+        const getManualMapping = () => ({
+            fromPrimary: mapPrimSel?.value || '',
+            fromSecondary: mapSecSel?.value || '',
+            applyToUntagged: Boolean(untaggedCheck?.checked),
+        });
+
+        const refreshBrandPreview = async () => {
+            if (!previewBox) return;
+            const kit = getKitFromInputs();
+            await ensureBrandKitFontsLoaded(kit);
+            const curJSON = this.canvas.toJSON(IMAGE_CUSTOM_PROPS);
+            const previewJSON = applyBrandKitToCanvasJSON(curJSON, kit, getManualMapping());
+            const url = await renderPageToDataUrl({
+                width: this.cm.logicalWidth,
+                height: this.cm.logicalHeight,
+                canvasJSON: previewJSON,
+            }, { format: 'png', quality: 0.9 });
+            if (url) previewBox.innerHTML = `<img src="${url}" alt="Branded preview">`;
+        };
+
+        openApplyBtn?.addEventListener('click', async () => {
+            const curJSON = this.canvas.toJSON(IMAGE_CUSTOM_PROPS);
+            const docCols = detectLegacyColors(curJSON);
+            const optsHtml = `<option value="">None</option>` + docCols.map((c) => `<option value="${c}">${c}</option>`).join('');
+            if (mapPrimSel) { mapPrimSel.innerHTML = optsHtml; if (docCols[0]) mapPrimSel.value = docCols[0]; }
+            if (mapSecSel) { mapSecSel.innerHTML = optsHtml; if (docCols[1]) mapSecSel.value = docCols[1]; }
+            modal?.classList.add('open');
+            await refreshBrandPreview();
+        });
+
+        [mapPrimSel, mapSecSel, untaggedCheck].forEach((el) => el?.addEventListener('change', refreshBrandPreview));
+        closeModalBtn?.addEventListener('click', () => modal?.classList.remove('open'));
+        cancelModalBtn?.addEventListener('click', () => modal?.classList.remove('open'));
+
+        confirmApplyBtn?.addEventListener('click', async () => {
+            const kit = getKitFromInputs();
+            const mapping = getManualMapping();
+            const scope = scopeSel?.value || 'current';
+            await ensureBrandKitFontsLoaded(kit);
+
+            if (scope === 'all' && this.pageManager) {
+                this.pageManager.syncCurrentPageSnapshot(false);
+                this.pageManager.pages = this.pageManager.pages.map((p) => ({
+                    ...p,
+                    canvasJSON: applyBrandKitToCanvasJSON(p.canvasJSON, kit, mapping),
+                }));
+                await this.pageManager._loadActivePageOntoCanvas();
+                this.pageManager.syncCurrentPageSnapshot(true);
+                this.pageManager.renderStrip();
+                this.history.pushState();
+            } else {
+                const curJSON = this.canvas.toJSON(IMAGE_CUSTOM_PROPS);
+                const brandedJSON = applyBrandKitToCanvasJSON(curJSON, kit, mapping);
+                await new Promise((resolve) => {
+                    this.canvas.loadFromJSON(brandedJSON, () => {
+                        this.canvas.requestRenderAll();
+                        resolve();
+                    });
+                });
+                this.layers.render();
+                this.history.pushState();
+            }
+
+            modal?.classList.remove('open');
+            window.showToast?.(`Applied "${kit.name}" (Ctrl+Z to undo)`, 'success');
+        });
+
+        const existingKits = getSavedBrandKits();
+        if (existingKits[0]) loadKitIntoInputs(existingKits[0]);
+        renderSavedKits();
     }
 
     _bindSmartResizeModal() {
