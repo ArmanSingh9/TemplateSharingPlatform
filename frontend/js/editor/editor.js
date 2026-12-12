@@ -7,6 +7,7 @@ import { loadProject, saveProject, generateProjectId } from './storage.js';
 import { bindEditorShortcuts } from './shortcuts.js';
 import { getStarterTemplateById } from './starterTemplates.js';
 import { ensureFontsReadyForCanvas } from './fonts.js';
+import { applyAdjustmentsToImage } from './adjustments.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     if (!window.fabric) {
@@ -96,6 +97,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('canvasFrame')?.classList.add('transparent-bg');
             }
             await ensureFontsReadyForCanvas(cm.canvas);
+            cm.canvas.getObjects().forEach((obj) => {
+                if (obj.type === 'image' && obj.photoAdjustments) {
+                    applyAdjustmentsToImage(obj);
+                }
+            });
             cm.canvas.requestRenderAll();
             history.pushState();
             layers.render();

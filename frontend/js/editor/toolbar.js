@@ -21,6 +21,9 @@ import {
     validateAndDecodeImageFile, loadProjectAssets, saveProjectAsset,
     applyImageCropAndFrame, replacePhotoPreservingFrame,
 } from './uploads.js';
+import {
+    DEFAULT_ADJUSTMENTS, ADJUSTMENT_SPECS, cloneAdjustments, applyAdjustmentsToImage,
+} from './adjustments.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -47,6 +50,7 @@ export class ToolbarController {
         this._bindLeftSidebar();
         this._bindTopToolbar();
         this._bindRightPanel();
+        this._bindAdjustPhotoControls();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -297,6 +301,7 @@ export class ToolbarController {
                 const panYIn = document.getElementById('cropPanY');
                 if (panYIn) panYIn.value = obj.panY ?? 0.5;
             }
+            this._syncAdjustProps?.(obj);
             this._syncTextProps?.(obj);
         };
 
@@ -409,6 +414,112 @@ export class ToolbarController {
             }
             e.target.value = '';
         });
+    }
+
+    _bindAdjustPhotoControls() {
+        const listEl = document.getElementById('adjustSlidersList');
+        const resetAllBtn = document.getElementById('adjResetAllBtn');
+        const beforeAfterBtn = document.getElementById('adjBeforeAfterBtn');
+        if (!listEl) return;
+
+        listEl.innerHTML = ADJUSTMENT_SPECS.map((spec) => `
+            <div class="ed-adj-row">
+                <div class="ed-adj-head">
+                    <label for="adj_${spec.key}">${spec.label}</label>
+                    <span>
+                        <span id="adjVal_${spec.key}">${spec.defaultVal}</span>
+                        <button type="button" class="ed-adj-reset" data-adj-reset="${spec.key}" title="Reset ${spec.label}" aria-label="Reset ${spec.label}">&#8634;</button>
+                    </span>
+                </div>
+                <input type="range" id="adj_${spec.key}" min="${spec.min}" max="${spec.max}" step="${spec.step}" value="${spec.defaultVal}" data-adj-key="${spec.key}">
+            </div>
+        `).join('');
+
+        this._syncAdjustProps = (obj) => {
+            if (!obj || obj.type !== 'image') return;
+            const adj = cloneAdjustments(obj.photoAdjustments);
+            ADJUSTMENT_SPECS.forEach((spec) => {
+                const input = document.getElementById(`adj_${spec.key}`);
+                const valEl = document.getElementById(`adjVal_${spec.key}`);
+                if (input) input.value = adj[spec.key];
+                if (valEl) valEl.textContent = String(adj[spec.key]);
+            });
+        };
+
+        let rafId = null;
+        const scheduleFilterApply = (active, adj) => {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(() => {
+                applyAdjustmentsToImage(active, adj);
+                this.canvas.requestRenderAll();
+            });
+        };
+
+        listEl.querySelectorAll('input[data-adj-key]').forEach((input) => {
+            input.addEventListener('input', () => {
+                const key = input.getAttribute('data-adj-key');
+                const val = Number(input.value);
+                const valEl = document.getElementById(`adjVal_${key}`);
+                if (valEl) valEl.textContent = String(val);
+
+                const active = this.canvas.getActiveObject();
+                if (!active || active.type !== 'image') return;
+                const next = cloneAdjustments(active.photoAdjustments);
+                next[key] = val;
+                scheduleFilterApply(active, next);
+            });
+
+            input.addEventListener('change', () => {
+                const active = this.canvas.getActiveObject();
+                if (!active || active.type !== 'image') return;
+                this.history.pushState();
+            });
+        });
+
+        listEl.querySelectorAll('[data-adj-reset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-adj-reset');
+                const active = this.canvas.getActiveObject();
+                if (!active || active.type !== 'image') return;
+                const next = cloneAdjustments(active.photoAdjustments);
+                next[key] = 0;
+                applyAdjustmentsToImage(active, next);
+                this.canvas.requestRenderAll();
+                this._syncAdjustProps(active);
+                this.history.pushState();
+            });
+        });
+
+        resetAllBtn?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'image') return;
+            applyAdjustmentsToImage(active, { ...DEFAULT_ADJUSTMENTS });
+            this.canvas.requestRenderAll();
+            this._syncAdjustProps(active);
+            this.history.pushState();
+            window.showToast?.('Photo adjustments reset', 'success');
+        });
+
+        if (beforeAfterBtn) {
+            const showBefore = () => {
+                const active = this.canvas.getActiveObject();
+                if (!active || active.type !== 'image') return;
+                active.filters = [];
+                active.applyFilters();
+                this.canvas.requestRenderAll();
+            };
+            const showAfter = () => {
+                const active = this.canvas.getActiveObject();
+                if (!active || active.type !== 'image') return;
+                applyAdjustmentsToImage(active);
+                this.canvas.requestRenderAll();
+            };
+            beforeAfterBtn.addEventListener('mousedown', showBefore);
+            beforeAfterBtn.addEventListener('touchstart', showBefore, { passive: true });
+            beforeAfterBtn.addEventListener('mouseup', showAfter);
+            beforeAfterBtn.addEventListener('mouseleave', showAfter);
+            beforeAfterBtn.addEventListener('touchend', showAfter);
+        }
     }
 
     _bindTypographyControls() {

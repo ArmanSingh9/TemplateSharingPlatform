@@ -1045,3 +1045,31 @@
   font-weight: 800;
   margin-bottom: 5px;
 }
+
+.ed-adj-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ed-adj-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ed-adj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.ed-adj-reset {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-violet);
+  font-size: 0.78rem;
+  padding: 0 3px;
+  font-weight: 800;
+}

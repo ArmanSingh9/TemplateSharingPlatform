@@ -14,6 +14,7 @@ export const IMAGE_CUSTOM_PROPS = [
     'panX',
     'panY',
     'frameShape',
+    'photoAdjustments',
 ];
 
 export function validateAndDecodeImageFile(file) {

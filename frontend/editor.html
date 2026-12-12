@@ -429,6 +429,18 @@
           <i class="ph-bold ph-arrows-clockwise"></i> Replace Photo
           <input type="file" id="replaceImageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
         </label>
+
+        <hr style="border:none; border-top:1px solid var(--border-subtle); margin:4px 0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <h3 class="ed-sub-title" style="margin:0;">Adjust Photo</h3>
+          <button type="button" id="adjResetAllBtn" class="ed-btn" style="padding:3px 8px; font-size:0.7rem;">Reset All</button>
+        </div>
+
+        <button type="button" id="adjBeforeAfterBtn" class="ed-btn" style="width:100%; font-size:0.76rem; background:var(--color-yellow); color:var(--color-ink);">
+          <i class="ph-bold ph-eye"></i> Hold for Before / After
+        </button>
+
+        <div id="adjustSlidersList" class="ed-adj-list"></div>
       </div>
 
       <!-- TYPOGRAPHY CONTROLS (shown for text objects) -->
