@@ -429,6 +429,9 @@
           <i class="ph-bold ph-arrows-clockwise"></i> Replace Photo
           <input type="file" id="replaceImageInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
         </label>
+        <button type="button" id="openCutoutBtn" class="ed-btn" style="width:100%; background:var(--color-mint); color:var(--color-ink);">
+          <i class="ph-bold ph-scissors"></i> Cutout &amp; Mask
+        </button>
 
         <hr style="border:none; border-top:1px solid var(--border-subtle); margin:4px 0;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -657,6 +660,56 @@
       </button>
       <button type="button" id="resizeScaleBtn" class="ed-btn">
         <i class="ph-bold ph-arrows-out"></i> Resize &amp; Scale Content
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CUTOUT & TRANSPARENCY MASK MODAL -->
+<div class="quick-modal-backdrop" id="cutoutModal" role="dialog" aria-modal="true" aria-labelledby="cutoutModalTitle">
+  <div class="quick-modal ed-cutout-modal">
+    <button type="button" class="quick-modal-close" id="closeCutoutModal" aria-label="Close cutout tool">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <h2 id="cutoutModalTitle" style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; margin-bottom:12px;">Cutout &amp; Transparency Mask</h2>
+
+    <div class="ed-cutout-toolbar">
+      <button type="button" class="ed-btn active" data-cut-tool="erase" aria-pressed="true"><i class="ph-bold ph-eraser"></i> Erase</button>
+      <button type="button" class="ed-btn" data-cut-tool="restore" aria-pressed="false"><i class="ph-bold ph-paint-brush"></i> Restore</button>
+      <button type="button" class="ed-btn" data-cut-tool="wand" aria-pressed="false"><i class="ph-bold ph-magic-wand"></i> Magic Wand</button>
+      <button type="button" id="cutoutUndoBtn" class="ed-btn" disabled><i class="ph-bold ph-arrow-u-up-left"></i> Undo Stroke</button>
+      <button type="button" id="cutoutResetBtn" class="ed-btn"><i class="ph-bold ph-arrow-counter-clockwise"></i> Reset Mask</button>
+    </div>
+
+    <div class="ed-cutout-sliders">
+      <div class="ed-prop-field">
+        <label for="cutoutBrushSize">Brush Size (<span id="cutoutBrushSizeVal">28</span>px)</label>
+        <input type="range" id="cutoutBrushSize" min="4" max="120" value="28">
+      </div>
+      <div class="ed-prop-field">
+        <label for="cutoutSoftness">Softness (<span id="cutoutSoftnessVal">25</span>%)</label>
+        <input type="range" id="cutoutSoftness" min="0" max="100" value="25">
+      </div>
+      <div class="ed-prop-field">
+        <label for="cutoutTolerance">Wand Tolerance (<span id="cutoutToleranceVal">32</span>)</label>
+        <input type="range" id="cutoutTolerance" min="2" max="120" value="32">
+      </div>
+      <div class="ed-prop-field">
+        <label for="cutoutZoomRange">Zoom (<span id="cutoutZoomVal">100</span>%)</label>
+        <input type="range" id="cutoutZoomRange" min="0.5" max="3" step="0.1" value="1">
+      </div>
+    </div>
+
+    <div class="ed-cutout-stage">
+      <div class="ed-cutout-canvas-wrap transparent-bg" id="cutoutCanvasWrap">
+        <canvas id="cutoutDisplayCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="ed-size-modal-footer">
+      <button type="button" id="cutoutCancelBtn" class="ed-btn">Cancel</button>
+      <button type="button" id="cutoutApplyBtn" class="ed-btn ed-btn-primary">
+        <i class="ph-bold ph-check"></i> Apply Cutout
       </button>
     </div>
   </div>

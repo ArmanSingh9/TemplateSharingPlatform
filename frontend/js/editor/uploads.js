@@ -15,6 +15,7 @@ export const IMAGE_CUSTOM_PROPS = [
     'panY',
     'frameShape',
     'photoAdjustments',
+    'cutoutMask',
 ];
 
 export function validateAndDecodeImageFile(file) {

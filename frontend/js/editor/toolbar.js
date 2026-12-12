@@ -24,6 +24,7 @@ import {
 import {
     DEFAULT_ADJUSTMENTS, ADJUSTMENT_SPECS, cloneAdjustments, applyAdjustmentsToImage,
 } from './adjustments.js';
+import { floodFillMask, composeCutoutImage } from './cutout.js';
 
 function toHexColor(val, fallback = '#6142DB') {
     if (!val || typeof val !== 'string') return fallback;
@@ -51,6 +52,7 @@ export class ToolbarController {
         this._bindTopToolbar();
         this._bindRightPanel();
         this._bindAdjustPhotoControls();
+        this._bindCutoutTool();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -1273,5 +1275,261 @@ export class ToolbarController {
         syncInputs();
         renderGradientUI();
         refreshAllLists();
+    }
+
+    _bindCutoutTool() {
+        const modal = document.getElementById('cutoutModal');
+        const openBtn = document.getElementById('openCutoutBtn');
+        const closeBtn = document.getElementById('closeCutoutModal');
+        const cancelBtn = document.getElementById('cutoutCancelBtn');
+        const applyBtn = document.getElementById('cutoutApplyBtn');
+        const undoBtn = document.getElementById('cutoutUndoBtn');
+        const resetBtn = document.getElementById('cutoutResetBtn');
+        const displayCanvas = document.getElementById('cutoutDisplayCanvas');
+        const brushIn = document.getElementById('cutoutBrushSize');
+        const softIn = document.getElementById('cutoutSoftness');
+        const tolIn = document.getElementById('cutoutTolerance');
+        const zoomIn = document.getElementById('cutoutZoomRange');
+        if (!modal || !displayCanvas) return;
+
+        let activeImgObj = null;
+        let activeTool = 'erase';
+        let brushSize = 28;
+        let softness = 0.25;
+        let tolerance = 32;
+        let zoom = 1;
+        let isDrawing = false;
+        let maskCanvas = null;
+        let origCanvas = null;
+        let maskUndoStack = [];
+
+        const renderDisplay = () => {
+            if (!origCanvas || !maskCanvas) return;
+            const w = origCanvas.width;
+            const h = origCanvas.height;
+            const dCtx = displayCanvas.getContext('2d');
+            dCtx.clearRect(0, 0, w, h);
+            dCtx.drawImage(origCanvas, 0, 0);
+            dCtx.globalCompositeOperation = 'destination-in';
+            dCtx.drawImage(maskCanvas, 0, 0);
+            dCtx.globalCompositeOperation = 'source-over';
+            displayCanvas.style.width = `${Math.round(w * zoom)}px`;
+            displayCanvas.style.height = `${Math.round(h * zoom)}px`;
+        };
+
+        const pushMaskSnapshot = () => {
+            if (!maskCanvas) return;
+            const ctx = maskCanvas.getContext('2d');
+            maskUndoStack.push(ctx.getImageData(0, 0, maskCanvas.width, maskCanvas.height));
+            if (maskUndoStack.length > 25) maskUndoStack.shift();
+            if (undoBtn) undoBtn.disabled = maskUndoStack.length <= 1;
+        };
+
+        const stampBrush = (x, y) => {
+            if (!maskCanvas) return;
+            const ctx = maskCanvas.getContext('2d');
+            const r = brushSize / 2;
+            ctx.save();
+            ctx.globalCompositeOperation = activeTool === 'erase' ? 'destination-out' : 'source-over';
+            if (softness > 0.05) {
+                const grad = ctx.createRadialGradient(x, y, r * (1 - softness), x, y, r);
+                grad.addColorStop(0, 'rgba(255,255,255,1)');
+                grad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = grad;
+            } else {
+                ctx.fillStyle = '#FFFFFF';
+            }
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            renderDisplay();
+        };
+
+        const getLocalCoords = (e) => {
+            const rect = displayCanvas.getBoundingClientRect();
+            const scaleX = displayCanvas.width / Math.max(1, rect.width);
+            const scaleY = displayCanvas.height / Math.max(1, rect.height);
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY,
+            };
+        };
+
+        displayCanvas.addEventListener('pointerdown', (e) => {
+            if (!origCanvas || !maskCanvas) return;
+            displayCanvas.setPointerCapture?.(e.pointerId);
+            const pt = getLocalCoords(e);
+
+            if (activeTool === 'wand') {
+                const oCtx = origCanvas.getContext('2d');
+                const mCtx = maskCanvas.getContext('2d');
+                const imgData = oCtx.getImageData(0, 0, origCanvas.width, origCanvas.height);
+                const mData = mCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
+                const removed = floodFillMask(imgData, mData, pt.x, pt.y, tolerance);
+                if (removed > 0) {
+                    mCtx.putImageData(mData, 0, 0);
+                    pushMaskSnapshot();
+                    renderDisplay();
+                }
+                return;
+            }
+
+            isDrawing = true;
+            stampBrush(pt.x, pt.y);
+        });
+
+        displayCanvas.addEventListener('pointermove', (e) => {
+            if (!isDrawing) return;
+            const pt = getLocalCoords(e);
+            stampBrush(pt.x, pt.y);
+        });
+
+        const endStroke = () => {
+            if (!isDrawing) return;
+            isDrawing = false;
+            pushMaskSnapshot();
+        };
+        displayCanvas.addEventListener('pointerup', endStroke);
+        displayCanvas.addEventListener('pointercancel', endStroke);
+
+        document.querySelectorAll('[data-cut-tool]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeTool = btn.getAttribute('data-cut-tool');
+                document.querySelectorAll('[data-cut-tool]').forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-pressed', String(active));
+                });
+            });
+        });
+
+        brushIn?.addEventListener('input', () => {
+            brushSize = Number(brushIn.value);
+            const v = document.getElementById('cutoutBrushSizeVal');
+            if (v) v.textContent = String(brushSize);
+        });
+        softIn?.addEventListener('input', () => {
+            softness = Number(softIn.value) / 100;
+            const v = document.getElementById('cutoutSoftnessVal');
+            if (v) v.textContent = softIn.value;
+        });
+        tolIn?.addEventListener('input', () => {
+            tolerance = Number(tolIn.value);
+            const v = document.getElementById('cutoutToleranceVal');
+            if (v) v.textContent = String(tolerance);
+        });
+        zoomIn?.addEventListener('input', () => {
+            zoom = Number(zoomIn.value);
+            const v = document.getElementById('cutoutZoomVal');
+            if (v) v.textContent = String(Math.round(zoom * 100));
+            renderDisplay();
+        });
+
+        undoBtn?.addEventListener('click', () => {
+            if (maskUndoStack.length <= 1 || !maskCanvas) return;
+            maskUndoStack.pop();
+            const prev = maskUndoStack[maskUndoStack.length - 1];
+            maskCanvas.getContext('2d').putImageData(prev, 0, 0);
+            if (undoBtn) undoBtn.disabled = maskUndoStack.length <= 1;
+            renderDisplay();
+        });
+
+        resetBtn?.addEventListener('click', () => {
+            if (!maskCanvas) return;
+            const ctx = maskCanvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+            pushMaskSnapshot();
+            renderDisplay();
+        });
+
+        const closeModal = () => modal.classList.remove('open');
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+
+        openBtn?.addEventListener('click', () => {
+            const active = this.canvas.getActiveObject();
+            if (!active || active.type !== 'image') return;
+            activeImgObj = active;
+            const src = active.originalSrc || active.getSrc();
+            if (!active.originalSrc) active.set('originalSrc', src);
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                displayCanvas.width = w;
+                displayCanvas.height = h;
+
+                origCanvas = document.createElement('canvas');
+                origCanvas.width = w;
+                origCanvas.height = h;
+                origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+                maskCanvas = document.createElement('canvas');
+                maskCanvas.width = w;
+                maskCanvas.height = h;
+                const mCtx = maskCanvas.getContext('2d');
+
+                const finishInit = () => {
+                    maskUndoStack = [];
+                    pushMaskSnapshot();
+                    zoom = Math.min(1, 340 / Math.max(1, h), 680 / Math.max(1, w));
+                    zoom = Number(Math.max(0.5, zoom).toFixed(2));
+                    if (zoomIn) zoomIn.value = String(zoom);
+                    const zv = document.getElementById('cutoutZoomVal');
+                    if (zv) zv.textContent = String(Math.round(zoom * 100));
+                    renderDisplay();
+                    modal.classList.add('open');
+                };
+
+                if (active.cutoutMask) {
+                    const mImg = new Image();
+                    mImg.onload = () => {
+                        mCtx.drawImage(mImg, 0, 0, w, h);
+                        finishInit();
+                    };
+                    mImg.src = active.cutoutMask;
+                } else {
+                    mCtx.fillStyle = '#FFFFFF';
+                    mCtx.fillRect(0, 0, w, h);
+                    finishInit();
+                }
+            };
+            img.src = src;
+        });
+
+        applyBtn?.addEventListener('click', async () => {
+            if (!activeImgObj || !maskCanvas) return;
+            const maskUrl = maskCanvas.toDataURL('image/png');
+            const origSrc = activeImgObj.originalSrc || activeImgObj.getSrc();
+            const compositedUrl = await composeCutoutImage(origSrc, maskUrl);
+
+            const keepLeft = activeImgObj.left;
+            const keepTop = activeImgObj.top;
+            const keepAngle = activeImgObj.angle || 0;
+            const keepScaleX = activeImgObj.scaleX || 1;
+            const keepScaleY = activeImgObj.scaleY || 1;
+
+            activeImgObj.setSrc(compositedUrl, () => {
+                activeImgObj.set({
+                    originalSrc: origSrc,
+                    cutoutMask: maskUrl,
+                    left: keepLeft,
+                    top: keepTop,
+                    angle: keepAngle,
+                    scaleX: keepScaleX,
+                    scaleY: keepScaleY,
+                });
+                if (activeImgObj.photoAdjustments) applyAdjustmentsToImage(activeImgObj);
+                activeImgObj.setCoords();
+                this.canvas.requestRenderAll();
+                this.history.pushState();
+                closeModal();
+                window.showToast?.('Cutout mask applied!', 'success');
+            });
+        });
     }
 }
