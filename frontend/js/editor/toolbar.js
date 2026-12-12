@@ -6,6 +6,8 @@ import {
     getSavedBrandKits, saveBrandKit, detectLegacyColors,
     applyBrandKitToCanvasJSON, ensureBrandKitFontsLoaded,
 } from './brandKit.js';
+import { getStarterTemplates, applyQuickEditsToCanvasJSON } from './starterTemplates.js';
+import { parseCsv, validateBulkRows, runBulkExportJob } from './bulkCreate.js';
 import { PAGE_PRESETS, toPixels, fromPixels, validateDimensions, resizeExistingCanvas } from './pageSize.js';
 import {
     getAllFonts, getFavoriteFonts, toggleFavoriteFont,
@@ -68,6 +70,7 @@ export class ToolbarController {
         this._bindExportPanel();
         this._bindSmartResizeModal();
         this._bindBrandKits();
+        this._bindBulkCreateModal();
         this._bindTypographyControls();
         this._bindBottomToolbar();
         this._bindGuidesPanel();
@@ -1567,6 +1570,186 @@ export class ToolbarController {
         const existingKits = getSavedBrandKits();
         if (existingKits[0]) loadKitIntoInputs(existingKits[0]);
         renderSavedKits();
+    }
+
+    _bindBulkCreateModal() {
+        const modal = document.getElementById('bulkCreateModal');
+        const openBtn1 = document.getElementById('openBulkCreateBtn');
+        const openBtn2 = document.getElementById('fileBulkCreateBtn');
+        const closeBtn = document.getElementById('closeBulkCreateModal');
+        const cancelBtn = document.getElementById('bulkCancelBtn');
+        const tplSel = document.getElementById('bulkTemplateSelect');
+        const csvIn = document.getElementById('bulkCsvInput');
+        const fmtSel = document.getElementById('bulkFormatSelect');
+        const mapList = document.getElementById('bulkMappingList');
+        const rowsBox = document.getElementById('bulkRowsContainer');
+        const selCountEl = document.getElementById('bulkSelectedCount');
+        const previewBox = document.getElementById('bulkRowPreviewBox');
+        const genBtn = document.getElementById('bulkGenerateBtn');
+        const progWrap = document.getElementById('bulkProgressWrap');
+        const progText = document.getElementById('bulkProgressText');
+        const progBar = document.getElementById('bulkProgressBar');
+        if (!modal || !tplSel) return;
+
+        const templates = getStarterTemplates().filter((t) => Array.isArray(t.quickEditFields) && t.quickEditFields.length > 0);
+        tplSel.innerHTML = templates.map((t) => `<option value="${t._id}">${t.title}</option>`).join('');
+        if (templates.some((t) => t._id === 'tpl-participation-certificate')) {
+            tplSel.value = 'tpl-participation-certificate';
+        }
+
+        let csvHeaders = [];
+        let csvRows = [];
+        let mapping = {};
+        let validatedRows = [];
+        let activeSignal = null;
+
+        const getSelectedTemplate = () => templates.find((t) => t._id === tplSel.value) || templates[0];
+
+        const updateSelectedCount = () => {
+            const count = validatedRows.filter((r) => r.selected).length;
+            if (selCountEl) selCountEl.textContent = String(count);
+            if (genBtn) genBtn.disabled = count === 0;
+        };
+
+        const renderRows = () => {
+            if (!rowsBox) return;
+            const tpl = getSelectedTemplate();
+            const textFields = (tpl?.quickEditFields || []).filter((f) => f.type === 'text' || f.type === 'textarea');
+            const primaryKey = textFields[0]?.key;
+
+            validatedRows = validateBulkRows(csvRows, mapping, textFields);
+            rowsBox.innerHTML = validatedRows.map((r, idx) => `
+                <div class="ed-bulk-row ${r.status}" data-brow="${idx}">
+                    <label style="display:flex; align-items:flex-start; gap:8px; flex:1; cursor:pointer;">
+                        <input type="checkbox" data-bcheck="${idx}" ${r.selected ? 'checked' : ''}>
+                        <div>
+                            <strong>#${r.rowNumber}: ${r.values[primaryKey] || '(Blank)'}</strong>
+                            ${r.issues.length ? `<div style="font-size:0.72rem; color:${r.status === 'error' ? '#DC2626' : '#B45309'}; margin-top:2px;">${r.issues.join(' • ')}</div>` : ''}
+                        </div>
+                    </label>
+                </div>
+            `).join('') || `<p style="font-size:0.8rem; color:var(--text-muted); padding:12px;">Upload a CSV file to inspect rows.</p>`;
+
+            rowsBox.querySelectorAll('[data-bcheck]').forEach((cb) => {
+                cb.addEventListener('change', (e) => {
+                    e.stopPropagation();
+                    validatedRows[Number(cb.getAttribute('data-bcheck'))].selected = cb.checked;
+                    updateSelectedCount();
+                });
+            });
+
+            rowsBox.querySelectorAll('[data-brow]').forEach((rowEl) => {
+                rowEl.addEventListener('click', async (e) => {
+                    if (e.target.tagName === 'INPUT') return;
+                    const r = validatedRows[Number(rowEl.getAttribute('data-brow'))];
+                    if (!r || !previewBox) return;
+                    previewBox.innerHTML = '<span style="font-size:0.78rem; color:var(--text-muted);">Rendering preview...</span>';
+                    const editedJSON = applyQuickEditsToCanvasJSON(tpl, r.values);
+                    const url = await renderPageToDataUrl({
+                        width: tpl.width,
+                        height: tpl.height,
+                        canvasJSON: editedJSON,
+                    }, { format: 'png', quality: 0.85 });
+                    if (url) previewBox.innerHTML = `<img src="${url}" alt="Row ${r.rowNumber} preview">`;
+                });
+            });
+
+            updateSelectedCount();
+        };
+
+        const renderMapping = () => {
+            if (!mapList) return;
+            const tpl = getSelectedTemplate();
+            const textFields = (tpl?.quickEditFields || []).filter((f) => f.type === 'text' || f.type === 'textarea');
+            mapping = {};
+
+            mapList.innerHTML = textFields.map((f) => {
+                const autoMatch = csvHeaders.find((h) => h.toLowerCase().includes(f.key.toLowerCase()) || h.toLowerCase().includes(f.label.toLowerCase().split(' ')[0])) || '';
+                mapping[f.key] = autoMatch;
+                const opts = `<option value="">-- Skip --</option>` + csvHeaders.map((h) => `<option value="${h}" ${h === autoMatch ? 'selected' : ''}>${h}</option>`).join('');
+                return `
+                    <div class="ed-prop-row">
+                        <label for="bmap_${f.key}">${f.label}</label>
+                        <select id="bmap_${f.key}" data-bmap-key="${f.key}" class="ed-dims-select" style="width:150px; height:30px;">${opts}</select>
+                    </div>
+                `;
+            }).join('');
+
+            mapList.querySelectorAll('[data-bmap-key]').forEach((sel) => {
+                sel.addEventListener('change', () => {
+                    mapping[sel.getAttribute('data-bmap-key')] = sel.value;
+                    renderRows();
+                });
+            });
+
+            renderRows();
+        };
+
+        csvIn?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const parsed = parseCsv(ev.target?.result || '');
+                csvHeaders = parsed.headers;
+                csvRows = parsed.rows;
+                renderMapping();
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        tplSel.addEventListener('change', renderMapping);
+
+        const openModal = () => {
+            if (progWrap) progWrap.style.display = 'none';
+            if (progBar) progBar.style.width = '0%';
+            renderMapping();
+            modal.classList.add('open');
+        };
+        const closeModal = () => {
+            if (activeSignal) activeSignal.cancelled = true;
+            modal.classList.remove('open');
+        };
+
+        openBtn1?.addEventListener('click', openModal);
+        openBtn2?.addEventListener('click', openModal);
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+
+        genBtn?.addEventListener('click', async () => {
+            const tpl = getSelectedTemplate();
+            const textFields = (tpl?.quickEditFields || []).filter((f) => f.type === 'text' || f.type === 'textarea');
+            const primaryKey = textFields[0]?.key;
+            const selected = validatedRows.filter((r) => r.selected);
+            if (selected.length === 0) return;
+
+            activeSignal = { cancelled: false };
+            genBtn.disabled = true;
+            if (progWrap) progWrap.style.display = 'block';
+
+            try {
+                const res = await runBulkExportJob({
+                    template: tpl,
+                    selectedRows: selected,
+                    primaryKey,
+                    format: fmtSel?.value || 'zip',
+                    signal: activeSignal,
+                    onProgress: (cur, total, label) => {
+                        if (progText) progText.textContent = `Generating ${cur}/${total}: ${label}`;
+                        if (progBar) progBar.style.width = `${Math.round((cur / total) * 100)}%`;
+                    },
+                });
+                if (!res.cancelled) {
+                    window.showToast?.(`Generated ${res.count} file${res.count !== 1 ? 's' : ''}!`, 'success');
+                    modal.classList.remove('open');
+                }
+            } catch (err) {
+                window.showToast?.(err.message || 'Bulk export failed', 'error');
+            } finally {
+                activeSignal = null;
+                updateSelectedCount();
+            }
+        });
     }
 
     _bindSmartResizeModal() {

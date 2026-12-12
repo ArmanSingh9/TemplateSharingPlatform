@@ -32,6 +32,7 @@
       </button>
       <div class="ed-dropdown" id="fileMenuDropdown" role="menu">
         <button type="button" id="fileNewBtn" role="menuitem"><i class="ph-bold ph-file-plus"></i> Create / Resize Page</button>
+        <button type="button" id="fileBulkCreateBtn" role="menuitem"><i class="ph-bold ph-table"></i> Bulk Create (CSV)</button>
         <button type="button" id="fileSaveBtn" role="menuitem"><i class="ph-bold ph-floppy-disk"></i> Save Project</button>
         <button type="button" id="fileExportPngBtn" role="menuitem"><i class="ph-bold ph-download-simple"></i> Download PNG</button>
       </div>
@@ -735,6 +736,9 @@
     <button type="button" id="openSmartResizeBtn" class="ed-btn" style="background:var(--color-sky); color:var(--color-ink);" title="Smart Resize to Story, Square, or Thumbnail">
       <i class="ph-bold ph-magic-wand"></i> Smart Resize
     </button>
+    <button type="button" id="openBulkCreateBtn" class="ed-btn" style="background:var(--color-mint); color:var(--color-ink);" title="Bulk Create from CSV">
+      <i class="ph-bold ph-table"></i> Bulk Create
+    </button>
   </div>
 
   <div class="ed-bottom-right">
@@ -1004,6 +1008,67 @@
       <button type="button" id="applyBrandCancelBtn" class="ed-btn">Cancel</button>
       <button type="button" id="applyBrandConfirmBtn" class="ed-btn ed-btn-primary">
         <i class="ph-bold ph-check"></i> Apply Brand
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- BULK CREATE MODAL -->
+<div class="quick-modal-backdrop" id="bulkCreateModal" role="dialog" aria-modal="true" aria-labelledby="bulkCreateTitle">
+  <div class="quick-modal ed-size-modal" style="max-width:920px;">
+    <button type="button" class="quick-modal-close" id="closeBulkCreateModal" aria-label="Close bulk create">
+      <i class="ph-bold ph-x"></i>
+    </button>
+    <h2 id="bulkCreateTitle" style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; margin-bottom:12px;">Bulk Create from CSV</h2>
+
+    <div class="ed-bulk-top">
+      <div class="ed-prop-field">
+        <label for="bulkTemplateSelect">Template</label>
+        <select id="bulkTemplateSelect" class="ed-dims-select" style="height:36px;"></select>
+      </div>
+      <div class="ed-prop-field">
+        <label for="bulkCsvInput">Upload UTF-8 CSV</label>
+        <input type="file" id="bulkCsvInput" accept=".csv,text/csv" style="font-size:0.84rem;">
+      </div>
+      <div class="ed-prop-field">
+        <label for="bulkFormatSelect">Output Format</label>
+        <select id="bulkFormatSelect" class="ed-dims-select" style="height:36px;">
+          <option value="zip">ZIP of Named PNGs</option>
+          <option value="pdf">One Multipage PDF</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ed-bulk-grid">
+      <div>
+        <h3 class="ed-sub-title" style="margin-top:0;">1. Map CSV Columns to Fields</h3>
+        <div id="bulkMappingList" class="ed-bulk-mapping"></div>
+
+        <h3 class="ed-sub-title">2. Row Preview</h3>
+        <div id="bulkRowPreviewBox" class="ed-smart-thumb" style="height:180px;">
+          <span style="font-size:0.8rem; color:var(--text-muted);">Upload a CSV and click a row to preview</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <h3 class="ed-sub-title" style="margin:0;">3. Select Rows (<span id="bulkSelectedCount">0</span>)</h3>
+        </div>
+        <div id="bulkRowsContainer" class="ed-bulk-rows"></div>
+      </div>
+    </div>
+
+    <div id="bulkProgressWrap" style="display:none; margin-top:12px;">
+      <div id="bulkProgressText" style="font-size:0.8rem; font-weight:700; margin-bottom:6px;">Generating...</div>
+      <div style="height:10px; border:var(--stroke-sm); border-radius:999px; overflow:hidden; background:var(--bg-surface-alt);">
+        <div id="bulkProgressBar" style="height:100%; width:0%; background:var(--color-mint); transition:width 0.15s;"></div>
+      </div>
+    </div>
+
+    <div class="ed-size-modal-footer">
+      <button type="button" id="bulkCancelBtn" class="ed-btn">Cancel</button>
+      <button type="button" id="bulkGenerateBtn" class="ed-btn ed-btn-primary" disabled>
+        <i class="ph-bold ph-download-simple"></i> Generate Selected
       </button>
     </div>
   </div>
