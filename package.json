@@ -7,6 +7,7 @@
     "dev": "node scripts/dev.js",
     "dev:backend": "node backend/server.js",
     "test:local": "node scripts/test-local-env.js",
+    "test:journeys": "node scripts/test-four-journeys.js",
     "check:structure": "node scripts/check-structure.js"
   }
 }
